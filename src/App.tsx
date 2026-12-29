@@ -1,90 +1,331 @@
+import Line from "./Line";
+import { memo, useState, useEffect } from "react";
 import {
   Factory,
+  PanelLeft,
+  LayoutDashboard,
+  Box,
   Activity,
-  Cpu,
-  CheckCircle2,
-} from 'lucide-react'
+  BrainCircuit,
+  TriangleAlert,
+  Play,
+  Pause,
+  RotateCcw,
+  Zap,
+  Package,
+  Timer,
+  Gauge,
+  ChevronRight,
+} from "lucide-react";
+import { stations, sample, advance, elapsed } from "./simulation";
+import "./dashboard.css";
 
-function App() {
+const initial = { partial: 0, t: 0, units: 0, kwh: 0 };
+const metrics = {
+  rate: ["Line speed", "bottles/min", 18, 30],
+  temp: ["Temperature", "°C", 35, 55],
+  vibration: ["Vibration", "mm/s", 0, 3],
+} as const;
+type Metric = keyof typeof metrics;
+function Trend({ t, id }: { t: number; id: number }) {
+  const [metric, set] = useState<Metric>("rate");
+  const [cursor, point] = useState<number | null>(null);
+  const [label, unit, min, max] = metrics[metric];
+  const start = Math.max(0, t - 60);
+  const values = Array.from(
+    { length: t - start + 1 },
+    (_, j) => sample(start + j, id)[metric],
+  );
+  const x = (j: number) => j * 10;
+  const y = (v: number) => 165 - (150 * (v - min)) / (max - min);
+  const path = values
+    .map((v, j) => (j ? "L" : "M") + x(j) + " " + y(v))
+    .join(" ");
+  const j = Math.min(cursor ?? 60, values.length - 1);
   return (
-    <main className="min-h-screen bg-[#080d17] flex items-center justify-center p-6">
-      <div className="text-center max-w-3xl w-full">
-
-        <div className="flex justify-center mb-6">
-          <div className="bg-teal-500/10 border border-teal-500/30 rounded-2xl p-5">
-            <Factory size={56} className="text-teal-400" />
-          </div>
-        </div>
-
-        <h1 className="text-5xl md:text-7xl font-bold tracking-tight">
-          Factory<span className="text-teal-400">Mind</span>
-        </h1>
-
-        <p className="text-slate-400 mt-4 text-lg">
-          AI-Powered Industrial Digital Twin
-        </p>
-
-        <p className="text-slate-500 mt-2">
-          Simulate. Monitor. Predict. Optimize.
-        </p>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-12">
-
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-            <Activity
-              className="text-teal-400 mx-auto mb-3"
-              size={30}
-            />
-            <h2 className="font-semibold">
-              Monitoring
-            </h2>
-            <p className="text-slate-500 text-sm mt-2">
-              Planned
-            </p>
-          </div>
-
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-            <Factory
-              className="text-blue-400 mx-auto mb-3"
-              size={30}
-            />
-            <h2 className="font-semibold">
-              Digital Twin
-            </h2>
-            <p className="text-slate-500 text-sm mt-2">
-              Planned
-            </p>
-          </div>
-
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-            <Cpu
-              className="text-purple-400 mx-auto mb-3"
-              size={30}
-            />
-            <h2 className="font-semibold">
-              AI Engine
-            </h2>
-            <p className="text-slate-500 text-sm mt-2">
-              Planned
-            </p>
-          </div>
-
-        </div>
-
-        <div className="flex items-center justify-center gap-2 mt-12 text-emerald-400">
-          <CheckCircle2 size={18} />
-          <span className="text-sm">
-            Frontend initialized successfully
-          </span>
-        </div>
-
-        <p className="text-slate-600 text-xs mt-8">
-          FactoryMind v0.1.0 • Development Build
-        </p>
-
+    <article className="trend">
+      <div className="row">
+        <h2>Process trends</h2>
+        <select
+          aria-label="Trend metric"
+          value={metric}
+          onChange={(e) => set(e.target.value as Metric)}
+        >
+          {(Object.keys(metrics) as Metric[]).map((m) => (
+            <option key={m} value={m}>
+              {metrics[m][0]}
+            </option>
+          ))}
+        </select>
       </div>
-    </main>
-  )
+      <p>
+        {metric === "rate" ? "Line 01" : stations[id]} · {label} · 60 s window
+      </p>
+      <div className="reading">
+        {values[j].toFixed(metric === "rate" ? 0 : 2)}{" "}
+        <small>
+          {unit} · {elapsed(start + j)}
+        </small>
+      </div>
+      <svg
+        className="plot"
+        viewBox="0 0 600 180"
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={label + " over time"}
+        onPointerLeave={() => point(null)}
+        onPointerMove={(e) => {
+          const b = e.currentTarget.getBoundingClientRect();
+          point(Math.max(0, Math.round(((e.clientX - b.left) * 60) / b.width)));
+        }}
+      >
+        <defs>
+          <linearGradient id="fill" x2="0" y2="1">
+            <stop stopColor="#27dbc2" stopOpacity=".35" />
+            <stop offset="100%" stopColor="#27dbc2" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {[15, 65, 115, 165].map((n) => (
+          <path
+            key={n}
+            d={"M0 " + n + "h600"}
+            stroke="#314157"
+            strokeDasharray="4 5"
+          />
+        ))}
+        <path
+          fill="url(#fill)"
+          d={path + " L" + x(values.length - 1) + " 165 L0 165Z"}
+        />
+        <path d={path} stroke="#48e3c6" strokeWidth="3" fill="none" />
+        <path d={"M" + x(j) + " 0V165"} stroke="#8298ae" />
+        <circle cx={x(j)} cy={y(values[j])} r="5" fill="#66ffe2" />
+      </svg>
+      <div className="row">
+        {[0, 15, 30, 45, 60].map((n) => (
+          <small key={n}>{elapsed(start + n).slice(3)}</small>
+        ))}
+      </div>
+    </article>
+  );
 }
-
-export default App
+const Chart = memo(Trend);
+export default function App() {
+  const [compact, toggle] = useState(
+    () => matchMedia("(min-width:761px) and (max-height:720px)").matches,
+  );
+  const [running, run] = useState(false);
+  const [s, update] = useState(initial);
+  const [id, choose] = useState(0);
+  const [clock, time] = useState(() => new Date());
+  useEffect(() => {
+    const h = setInterval(() => time(new Date()), 1000);
+    return () => clearInterval(h);
+  }, []);
+  useEffect(() => {
+    if (!running) return;
+    let last = performance.now();
+    const h = setInterval(() => {
+      const now = performance.now();
+      const delta = Math.min(100, now - last);
+      last = now;
+      update((old) => {
+        const ms = old.partial + delta;
+        return ms >= 1000
+          ? { ...advance(old), partial: ms - 1000 }
+          : { ...old, partial: ms };
+      });
+    }, 33);
+    return () => clearInterval(h);
+  }, [running]);
+  const phase = (s.units + (s.partial / 1000) * sample(s.t + 1).rate) / 60;
+  const status = running ? "Running" : s.t || s.partial ? "Paused" : "Ready";
+  const m = sample(s.t, id);
+  const alerts = stations.filter(
+    (_, i) => sample(s.t, i).temp >= 50 || sample(s.t, i).vibration >= 2.5,
+  );
+  const cards = [
+    {
+      name: "Bottles produced",
+      value: Math.floor(phase + 0.25),
+      unit: "pcs",
+      Icon: Package,
+    },
+    {
+      name: "Line speed",
+      value: running ? m.rate : 0,
+      unit: "bottles/min",
+      Icon: Gauge,
+    },
+    { name: "Energy used", value: s.kwh.toFixed(3), unit: "kWh", Icon: Zap },
+    { name: "Run time", value: elapsed(s.t), unit: "", Icon: Timer },
+  ];
+  return (
+    <div className={compact ? "shell compact" : "shell"}>
+      <aside>
+        <h2>
+          <Factory /> <span>FactoryMind</span>
+        </h2>
+        <nav>
+          <a href="#overview">
+            <LayoutDashboard />
+            <span>Overview</span>
+          </a>
+          <a href="#machines">
+            <Activity />
+            <span>Machines</span>
+          </a>
+          <a href="#alerts">
+            <TriangleAlert />
+            <span>Alerts</span>
+          </a>
+        </nav>
+        <section>
+          <small>PLANNED</small>
+          <p>
+            <Box /> Digital twin
+          </p>
+          <p>
+            <BrainCircuit /> AI copilot
+          </p>
+        </section>
+      </aside>
+      <main id="overview">
+        <header className="row">
+          <div className="group">
+            <button
+              aria-label="Toggle sidebar"
+              onClick={() => toggle(!compact)}
+            >
+              <PanelLeft />
+            </button>{" "}
+            Line 01 <ChevronRight /> Bottling
+          </div>
+          <div className="group">
+            <b>SIMULATION</b>
+            <button
+              aria-label="Fullscreen"
+              onClick={() =>
+                document.fullscreenElement
+                  ? document.exitFullscreen()
+                  : document.documentElement.requestFullscreen()
+              }
+            >
+              ⛶
+            </button>
+            <time>{clock.toLocaleTimeString()}</time>
+          </div>
+        </header>
+        <div className="body">
+          <div className="row heading">
+            <div>
+              <h1>Line overview</h1>
+              <p>
+                Filling &amp; packaging ·{" "}
+                <strong className={running ? "live" : ""}>{status}</strong>
+              </p>
+            </div>
+            <div className="group">
+              <button
+                onClick={() => {
+                  run(false);
+                  update(initial);
+                }}
+              >
+                <RotateCcw /> Reset
+              </button>
+              <button className="primary" onClick={() => run(!running)}>
+                {running ? <Pause /> : <Play />}
+                {running ? "Pause" : s.t || s.partial ? "Resume" : "Start line"}
+              </button>
+            </div>
+          </div>
+          <div className="cards">
+            {cards.map(({ name, value, unit, Icon }) => (
+              <article key={name}>
+                <div className="row">
+                  {name}
+                  <Icon />
+                </div>
+                <div className="reading">
+                  {value} <small>{unit}</small>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="middle">
+            <Line
+              phase={
+                matchMedia("(prefers-reduced-motion: reduce)").matches
+                  ? Math.floor(phase)
+                  : phase
+              }
+              id={id}
+              choose={choose}
+            />
+            <article>
+              <h2>Machine snapshot</h2>
+              <p>
+                {stations[id]} · {s.t ? "Last sample" : "Initial sample"}
+              </p>
+              {["Temperature", "Vibration RMS", "Motor speed", "Power"].map(
+                (name, i) => (
+                  <div className="sensor row" key={name}>
+                    {name}
+                    <i
+                      style={{
+                        width:
+                          Math.min(
+                            100,
+                            100 *
+                              [
+                                m.temp / 50,
+                                m.vibration / 2.5,
+                                m.rpm / 1800,
+                                m.power / 4,
+                              ][i],
+                          ) + "%",
+                      }}
+                    />
+                    <strong>
+                      {
+                        [
+                          m.temp.toFixed(1) + " °C",
+                          m.vibration.toFixed(2) + " mm/s",
+                          m.rpm + " rpm",
+                          m.power.toFixed(2) + " kW",
+                        ][i]
+                      }
+                    </strong>
+                  </div>
+                ),
+              )}
+            </article>
+          </div>
+          <div className="middle">
+            <Chart t={s.t} id={id} />
+            <article id="alerts">
+              <h2>Active alerts · {alerts.length}</h2>
+              {alerts.length ? (
+                alerts.map((n) => <p key={n}>{n} outside demo limits</p>)
+              ) : (
+                <p>No active warnings</p>
+              )}
+              <p>
+                Demo thresholds
+                <br />
+                Temperature ≥ 50 °C
+                <br />
+                Vibration ≥ 2.5 mm/s
+              </p>
+            </article>
+          </div>
+          <footer>
+            Generated sensor data · Normal operation scenario · No physical
+            equipment connected
+          </footer>
+        </div>
+      </main>
+    </div>
+  );
+}
