@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: #080d17;
+  color: #f1f5f9;
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
