@@ -496,3 +496,216 @@ strong {
 .shell .viewport {
   height: clamp(260px, 42vh, 480px);
 }
+.production {
+  background: #101c2d;
+  border: 1px solid #2b4055;
+  border-radius: 13px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+}
+.production summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.production summary span {
+  float: right;
+  color: #62dfc6;
+  font-size: 13px;
+}
+.tuning {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 1.25fr;
+  gap: 24px;
+  margin-top: 14px;
+}
+.tuning label {
+  display: block;
+  min-width: 0;
+}
+.tuning strong {
+  float: right;
+}
+.tuning p strong {
+  float: none;
+}
+.tuning input,
+.tuning progress {
+  display: block;
+  accent-color: #43dfbb;
+  width: 100%;
+  margin: 8px 0;
+  cursor: pointer;
+}
+.tuning progress {
+  height: 5px;
+  margin: 2px 0;
+  cursor: auto;
+}
+.recipes {
+  display: flex;
+  gap: 5px;
+}
+.shell .recipes button {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.recipes button[aria-pressed="true"] {
+  color: #63ead4;
+  border-color: #42c3ad;
+  background: #153538;
+}
+@media (max-width: 1050px) {
+  .tuning {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .tuning {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .production summary span {
+    float: none;
+    display: block;
+  }
+}
+@media (min-width: 1200px) {
+  .production .tuning {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 225px;
+    gap: 16px;
+  }
+}
+@media (min-width: 1051px) and (max-width: 1199px) {
+  .production .tuning {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.limits {
+  margin-top: 12px;
+  border-top: 1px solid #32455b;
+  padding-top: 10px;
+}
+.limits summary {
+  font-size: 13px;
+  color: #c3d5e6;
+}
+.limits p {
+  margin: 8px 0;
+  font-size: 13px;
+}
+.bar {
+  display: grid;
+  grid-template-columns: 60px 1fr 60px;
+  align-items: center;
+  font-size: 13px;
+  gap: 10px;
+  margin: 7px 0;
+}
+.bar div {
+  background: #243449;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  background: #48d9c4;
+  height: 9px;
+  border-radius: 5px;
+}
+.bar:nth-of-type(2) i {
+  background: #81aaff;
+}
+.bar:nth-of-type(3) i {
+  background: #ffbc61;
+}
+.quality {
+  margin-bottom: 12px;
+}
+.quality .group,
+.quality .row {
+  flex-wrap: wrap;
+}
+.quality .group {
+  margin-top: 8px;
+}
+.shell .quality button {
+  font-size: 13px;
+  padding: 6px 9px;
+}
+.quality .ok,
+.quality .fail {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #143a39;
+  color: #62e6c8;
+  font-size: 12px;
+}
+.quality .fail,
+.quality b {
+  background: #462531;
+  color: #ffac98;
+}
+.sessionInputs {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.sessionInputs:disabled {
+  opacity: 0.75;
+}
+.oee {
+  margin-bottom: 12px;
+}
+.oee .row {
+  flex-wrap: wrap;
+}
+.oeegrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 12px 0;
+}
+.oeegrid div {
+  background: #0a1626;
+  padding: 12px;
+  border-radius: 9px;
+  min-width: 0;
+  color: #acbfd3;
+}
+.oeegrid strong {
+  display: block;
+  font-size: 23px;
+  color: #e9f3ff;
+}
+.oeegrid progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #61aaff;
+}
+.oeegrid div:first-child strong {
+  color: #56e5cf;
+}
+.oeegrid div:first-child progress {
+  accent-color: #56e5cf;
+}
+.oee summary {
+  cursor: pointer;
+  color: #98c9ec;
+}
+.oee details .row {
+  padding: 6px 0;
+  border-bottom: 1px solid #253548;
+}
+.oee p {
+  margin: 10px 0;
+}
+@media (max-width: 720px) {
+  .oeegrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .oeegrid div {
+    font-size: 12px;
+  }
+}

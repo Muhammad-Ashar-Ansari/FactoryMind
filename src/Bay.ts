@@ -152,7 +152,7 @@ export function bay(world: T.Scene, camera: T.Camera) {
     mesh.quaternion.setFromUnitVectors(up, dir.normalize());
   }
   // One transfer per indexed cycle. The outfeed removes each bottle at release.
-  function frame(phase: number) {
+  function frame(phase: number, accepted: boolean) {
     const t = (phase + 0.25) % 1;
     const f = t < 0.55 ? t / 0.55 : 1 - (t - 0.55) / 0.45;
     const u = (1 - Math.cos(Math.PI * f)) / 2;
@@ -183,7 +183,7 @@ export function bay(world: T.Scene, camera: T.Camera) {
     bottle.position.y -= 0.54;
     cap.position.copy(target);
     cap.position.y -= 0.19;
-    bottle.visible = cap.visible = t < 0.55;
+    bottle.visible = cap.visible = accepted && t < 0.55;
   }
   const tags = [-4, -1, 2].map((x, i) => {
     const el = document.createElement("canvas");

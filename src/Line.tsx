@@ -1,17 +1,26 @@
+import type { Result } from "./simulation";
 import { stations } from "./simulation";
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 export default function Line({
+  qc,
+  upcoming,
+  capProgress,
   phase,
   id,
   choose,
 }: {
+  qc: Result;
+  upcoming: Result;
+  capProgress: number;
   phase: number;
   id: number;
   choose: (i: number) => void;
 }) {
   const u = phase % 1;
+  const push = qc === "Pass" ? 0 : clamp((u - 0.17) / 0.29);
   const shift = (100 * (1 - Math.cos(Math.PI * clamp((u - 0.5) * 2)))) / 2;
   const level = clamp((u - 0.08) / 0.32);
+  const capPress = 13 * Math.sin(Math.PI * capProgress);
   const press = 13 * Math.sin(Math.PI * clamp(u * 2));
   return (
     <article className="line" id="machines">
@@ -42,7 +51,7 @@ export default function Line({
           ))}
         </g>
         {[350, 650].map((x, i) => (
-          <g key={x} transform={`translate(${x} 0)`}>
+          <g key={x} transform={`translate(${x} ${i === 8 ? push * 47 : 0})`}>
             <rect
               x="-64"
               y="12"
@@ -72,10 +81,16 @@ export default function Line({
             >
               {i ? "CAPPER" : "FILLER"}
             </text>
-            <rect x="-7" y="37" width="14" height={15 + press} fill="#8ca4ba" />
+            <rect
+              x="-7"
+              y="37"
+              width="14"
+              height={15 + (i ? capPress : press)}
+              fill="#8ca4ba"
+            />
             <rect
               x={i ? -15 : -9}
-              y={48 + press}
+              y={48 + (i ? capPress : press)}
               width={i ? 30 : 18}
               height="11"
               rx="2"
@@ -105,18 +120,40 @@ export default function Line({
           strokeDasharray="10 15"
           strokeDashoffset={-shift}
         />
+        <rect x="817" y="162" width="66" height="23" rx="4" fill="#793647" />
+        <text x="850" y="178" textAnchor="middle" fontSize="13" fill="white">
+          REJECT
+        </text>
+        <text
+          x="850"
+          y="27"
+          textAnchor="middle"
+          fontSize="16"
+          fill={qc === "Pass" ? "#48e3c6" : "#ff957e"}
+        >
+          QC
+        </text>
         {Array.from({ length: 10 }, (_, k) => k - 1).map((i) => {
-          const x = 50 + 100 * i + shift;
-          const h = i < 3 ? 0 : i === 3 ? level * 36 : 36;
+          const fault = i === 8 ? qc : i === 7 ? upcoming : "Pass";
+          if (i === 8 && fault !== "Pass" && u >= 0.75) return null;
+          const x = 50 + 100 * i + (i === 8 && fault !== "Pass" ? 0 : shift);
+          const h =
+            i < 3
+              ? 0
+              : i === 3
+                ? level * 36
+                : fault === "Underfill"
+                  ? 30.24
+                  : 36;
           return (
             <g
               key={i}
-              transform={`translate(${x} 0)`}
+              transform={`translate(${x} ${i === 8 ? push * 47 : 0})`}
               opacity={clamp(Math.min(x, 900 - x) / 28)}
             >
               <path
                 d="M-7 74h14v12l9 9v32q0 5-5 5h-22q-5 0-5-5V95l9-9Z"
-                stroke="#99cce3"
+                stroke={fault === "Pass" ? "#99cce3" : "#ff7755"}
                 strokeWidth="2"
                 fill="#7ddcfc"
                 fillOpacity=".13"
@@ -135,7 +172,8 @@ export default function Line({
                 opacity=".55"
                 strokeWidth="3"
               />
-              {(i > 6 || (i === 6 && u >= 0.24)) && (
+              {((i > 6 && fault !== "Missing cap") ||
+                (i === 6 && capProgress >= 0.5)) && (
                 <rect
                   x="-10"
                   y="69"

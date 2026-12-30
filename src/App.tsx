@@ -1,3 +1,9 @@
+import Oee from "./Oee";
+import { emptyLog, downtime } from "./effectiveness";
+import Quality from "./Quality";
+import { totals } from "./simulation";
+import Production from "./Production";
+import { request, position, rate, fresh } from "./simulation";
 import Factory3D from "./Factory";
 import Line from "./Line";
 import { memo, useState, useEffect } from "react";
@@ -21,21 +27,27 @@ import {
 import { stations, sample, advance, elapsed } from "./simulation";
 import "./dashboard.css";
 
-const initial = { partial: 0, t: 0, units: 0, kwh: 0 };
 const metrics = {
-  rate: ["Line speed", "bottles/min", 18, 30],
+  rate: ["Line speed", "bottles/min", 0, 40],
   temp: ["Temperature", "°C", 35, 55],
   vibration: ["Vibration", "mm/s", 0, 3],
 } as const;
 type Metric = keyof typeof metrics;
-function Trend({ t, id }: { t: number; id: number }) {
+function Trend({
+  t,
+  id,
+  history,
+}: {
+  t: number;
+  id: number;
+  history: number[];
+}) {
   const [metric, set] = useState<Metric>("rate");
   const [cursor, point] = useState<number | null>(null);
   const [label, unit, min, max] = metrics[metric];
   const start = Math.max(0, t - 60);
-  const values = Array.from(
-    { length: t - start + 1 },
-    (_, j) => sample(start + j, id)[metric],
+  const values = Array.from({ length: t - start + 1 }, (_, j) =>
+    metric === "rate" ? history[j] : sample(start + j, id)[metric],
   );
   const x = (j: number) => j * 10;
   const y = (v: number) => 165 - (150 * (v - min)) / (max - min);
@@ -63,7 +75,7 @@ function Trend({ t, id }: { t: number; id: number }) {
         {metric === "rate" ? "Line 01" : stations[id]} · {label} · 60 s window
       </p>
       <div className="reading">
-        {values[j].toFixed(metric === "rate" ? 0 : 2)}{" "}
+        {values[j].toFixed(metric === "rate" ? 1 : 2)}{" "}
         <small>
           {unit} · {elapsed(start + j)}
         </small>
@@ -118,7 +130,28 @@ export default function App() {
   const [three, switchView] = useState(false);
   const [stop, latch] = useState(false);
   const [running, run] = useState(false);
-  const [s, update] = useState(initial);
+  const [s, update] = useState(() => fresh());
+  const [log, setLog] = useState(emptyLog);
+  const [ended, end] = useState(false);
+  const [released, release] = useState(false);
+  const reason = stop
+    ? "E-stop"
+    : released
+      ? "Awaiting restart"
+      : "Operator pause";
+  const runtime = s.t * 1000 + s.partial;
+  useEffect(() => {
+    if (running || ended || !runtime) return;
+    let last = performance.now();
+    const timer = setInterval(() => {
+      const now = performance.now(),
+        dt = Math.min(100, now - last);
+      last = now;
+      setLog((l) => downtime(l, reason, dt, runtime));
+    }, 50);
+    return () => clearInterval(timer);
+  }, [running, ended, runtime, reason]);
+  const [target, setTarget] = useState(100);
   const [id, choose] = useState(0);
   const [clock, time] = useState(() => new Date());
   useEffect(() => {
@@ -132,38 +165,43 @@ export default function App() {
       const now = performance.now();
       const delta = Math.min(100, now - last);
       last = now;
-      update((old) => {
-        const ms = old.partial + delta;
-        return ms >= 1000
-          ? { ...advance(old), partial: ms - 1000 }
-          : { ...old, partial: ms };
-      });
+      update((old) => advance(old, delta));
     }, 33);
     return () => clearInterval(h);
   }, [running]);
-  const phase = (s.units + (s.partial / 1000) * sample(s.t + 1).rate) / 60;
-  const status = stop
-    ? "E-stop latched"
-    : running
-      ? "Running"
-      : s.t || s.partial
-        ? "Paused"
-        : "Ready";
+  const phase = position(s);
+  const capProgress = matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? 0
+    : Math.min(1, s.ms / s.active.cap);
+  const count = totals(s).good;
+  const status = ended
+    ? "Shift closed"
+    : stop
+      ? "E-stop latched"
+      : running
+        ? "Running"
+        : s.t || s.partial
+          ? "Paused"
+          : "Ready";
   const m = sample(s.t, id);
+  if (id === 0) {
+    m.rpm = Math.round((m.rpm * s.active.speed) / 100);
+    m.power *= s.active.speed / 100;
+  }
   const alerts = stations.filter(
     (_, i) => sample(s.t, i).temp >= 50 || sample(s.t, i).vibration >= 2.5,
   );
   if (stop) alerts.unshift("Simulation stop");
   const cards = [
     {
-      name: "Bottles produced",
+      name: "Bottles inspected",
       value: Math.floor(phase + 0.25),
       unit: "pcs",
       Icon: Package,
     },
     {
       name: "Line speed",
-      value: running ? m.rate : 0,
+      value: running ? rate(s.active).toFixed(1) : 0,
       unit: "bottles/min",
       Icon: Gauge,
     },
@@ -238,8 +276,10 @@ export default function App() {
             <div className="group">
               <button
                 className="estop"
+                disabled={ended && !stop}
                 onClick={() => {
                   run(false);
+                  release(stop);
                   latch(!stop);
                 }}
               >
@@ -252,15 +292,22 @@ export default function App() {
               <button
                 onClick={() => {
                   run(false);
-                  update(initial);
+                  setLog(emptyLog());
+                  end(false);
+                  release(false);
+                  update((old) => fresh(old.request));
                 }}
               >
                 <RotateCcw /> Reset
               </button>
               <button
-                disabled={stop}
+                disabled={stop || ended}
                 className="primary"
-                onClick={() => run(!running)}
+                onClick={() => {
+                  setLog((l) => ({ ...l, open: false }));
+                  release(false);
+                  run(!running);
+                }}
               >
                 {running ? <Pause /> : <Play />}
                 {running ? "Pause" : s.t || s.partial ? "Resume" : "Start line"}
@@ -280,10 +327,43 @@ export default function App() {
               </article>
             ))}
           </div>
+          <fieldset disabled={ended} className="sessionInputs">
+            <Production
+              state={s}
+              count={count}
+              target={target}
+              setTarget={setTarget}
+              change={(p) => update((old) => request(old, p))}
+            />
+            <Quality
+              state={s}
+              inject={(fault) =>
+                update((old) =>
+                  old.faults.length >= 5
+                    ? old
+                    : { ...old, faults: [...old.faults, fault] },
+                )
+              }
+            />
+          </fieldset>
+          <Oee
+            s={s}
+            log={log}
+            ended={ended}
+            reason={running ? "Running" : reason}
+            finish={() => {
+              run(false);
+              end(true);
+            }}
+          />
           <div className="middle">
             {three ? (
               <Factory3D
+                previous={s.previous}
                 running={running}
+                qc={s.current}
+                upcoming={s.faults[0] ?? "Pass"}
+                capProgress={capProgress}
                 phase={
                   matchMedia("(prefers-reduced-motion: reduce)").matches
                     ? Math.floor(phase)
@@ -294,6 +374,9 @@ export default function App() {
               />
             ) : (
               <Line
+                qc={s.current}
+                upcoming={s.faults[0] ?? "Pass"}
+                capProgress={capProgress}
                 phase={
                   matchMedia("(prefers-reduced-motion: reduce)").matches
                     ? Math.floor(phase)
@@ -358,14 +441,20 @@ export default function App() {
                     ? "Simulation halted. Release does not restart the line."
                     : running
                       ? "Cycle · " +
-                        (phase % 1 < 0.5 ? "Station dwell" : "Belt advance")
+                        (s.ms >= Math.max(s.active.fill + 450, s.active.cap)
+                          ? "Belt advance"
+                          : s.ms >= s.active.cap
+                            ? "Waiting for filler"
+                            : s.ms >= s.active.fill + 450
+                              ? "Waiting for capper"
+                              : "Filling and capping")
                       : "Readings held at last sample."}
                 </p>
               </div>
             </article>
           </div>
           <div className="middle">
-            <Chart t={s.t} id={id} />
+            <Chart history={s.history} t={s.t} id={id} />
             <article id="alerts">
               <h2>Active alerts · {alerts.length}</h2>
               {alerts.length ? (

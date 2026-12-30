@@ -1,3 +1,4 @@
+import type { Result } from "./simulation";
 import { bay } from "./Bay";
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
@@ -188,17 +189,41 @@ function scene(host: HTMLDivElement, select: (n: number) => void) {
     depthWrite: false,
   });
   const highlight = part(0, 0.03, 0, 1.48, 0.02, 2.2, 0x126b70);
-  function frame(phase: number, id: number, running: boolean) {
+  part(4, 0.53, 1.12, 0.74, 1, 0.94, 0x642e42);
+  part(4, 1.04, 1.12, 0.77, 0.06, 0.96, 0xfd7757);
+  part(4, 1.2, -0.68, 0.52, 0.31, 0.35, navy);
+  const gate = part(4, 1.28, -0.28, 0.37, 0.27, 0.08, 0xff9950);
+  const lamp = part(4, 1.44, -0.68, 0.21, 0.12, 0.21, 0xff7755, round);
+  function frame(
+    qc: Result,
+    upcoming: Result,
+    previous: Result,
+    capProgress: number,
+    phase: number,
+    id: number,
+    running: boolean,
+  ) {
     const u = phase % 1,
       travel = (1 - Math.cos(Math.PI * Math.max(0, 2 * u - 1))) / 2;
     const fill = Math.min(1, Math.max(0, (u - 0.08) / 0.32));
     const down = Math.sin(Math.PI * Math.min(1, 2 * u));
-    shop.frame(phase);
+    const bad = qc !== "Pass";
+    const push = bad ? Math.min(1, Math.max(0, (u - 0.17) / 0.29)) : 0;
+    gate.position.z =
+      -0.28 + push * 1.12 * Math.min(1, Math.max(0, (0.75 - u) / 0.25));
+    (lamp.material as T.MeshStandardMaterial).color.setHex(
+      bad ? 0xff5544 : 0x39eaba,
+    );
+    shop.frame(phase, (u >= 0.75 ? qc : previous) === "Pass" && phase >= 0.75);
     shop.tags.forEach((tag, i) =>
       tag.material.color.setHex(id === i ? 0x51ffda : 0xffffff),
     );
     highlight.position.x = [-4, -1, 2][id];
-    heads.forEach((h, i) => (h.position.y = 2.03 - down * (i ? 0.085 : 0.06)));
+    heads.forEach(
+      (h, i) =>
+        (h.position.y =
+          2.03 - (i ? Math.sin(Math.PI * capProgress) * 0.085 : down * 0.06)),
+    );
     lamps.forEach((l) =>
       (l.material as T.MeshStandardMaterial).color.setHex(
         running ? aqua : amber,
@@ -213,12 +238,20 @@ function scene(host: HTMLDivElement, select: (n: number) => void) {
     );
     for (const { group, liquid, cap, i } of bottles) {
       const x = i - 4 + travel;
-      group.position.set(x, 1.075, 0);
+      const fault = i === 8 ? qc : i === 7 ? upcoming : "Pass";
+      group.position.set(
+        i === 8 && bad ? 4 : x,
+        1.075,
+        i === 8 ? push * 1.12 : 0,
+      );
       group.visible = Math.abs(x) < 4.5;
-      liquid.scale.y = 0.44 * (i < 3 ? 0 : i === 3 ? fill : 1);
+      liquid.scale.y =
+        (fault === "Underfill" ? 0.44 * 0.84 : 0.44) *
+        (i < 3 ? 0 : i === 3 ? fill : 1);
       liquid.visible = liquid.scale.y > 0;
       liquid.position.y = 0.01 + liquid.scale.y / 2;
-      cap.visible = i > 6 || (i === 6 && u >= 0.24);
+      cap.visible =
+        (fault !== "Missing cap" && i > 6) || (i === 6 && capProgress >= 0.5);
     }
     draw();
   }
@@ -286,11 +319,19 @@ function scene(host: HTMLDivElement, select: (n: number) => void) {
   };
 }
 export default function Factory({
+  qc,
+  upcoming,
+  previous,
+  capProgress,
   phase,
   id,
   choose,
   running,
 }: {
+  qc: Result;
+  upcoming: Result;
+  previous: Result;
+  capProgress: number;
   phase: number;
   id: number;
   choose: (n: number) => void;
@@ -316,8 +357,16 @@ export default function Factory({
     view.current?.options(detail, labels);
   }, [detail, labels, choose]);
   useEffect(() => {
-    view.current?.frame(phase, id, running);
-  }, [phase, id, running]);
+    view.current?.frame(
+      qc,
+      upcoming,
+      previous,
+      capProgress,
+      phase,
+      id,
+      running,
+    );
+  }, [qc, upcoming, previous, capProgress, phase, id, running]);
   return (
     <article id="machines">
       <div className="row presets">
