@@ -1,3 +1,4 @@
+import Factory3D from "./Factory";
 import Line from "./Line";
 import { memo, useState, useEffect } from "react";
 import {
@@ -114,6 +115,8 @@ export default function App() {
   const [compact, toggle] = useState(
     () => matchMedia("(min-width:761px) and (max-height:720px)").matches,
   );
+  const [three, switchView] = useState(false);
+  const [stop, latch] = useState(false);
   const [running, run] = useState(false);
   const [s, update] = useState(initial);
   const [id, choose] = useState(0);
@@ -139,11 +142,18 @@ export default function App() {
     return () => clearInterval(h);
   }, [running]);
   const phase = (s.units + (s.partial / 1000) * sample(s.t + 1).rate) / 60;
-  const status = running ? "Running" : s.t || s.partial ? "Paused" : "Ready";
+  const status = stop
+    ? "E-stop latched"
+    : running
+      ? "Running"
+      : s.t || s.partial
+        ? "Paused"
+        : "Ready";
   const m = sample(s.t, id);
   const alerts = stations.filter(
     (_, i) => sample(s.t, i).temp >= 50 || sample(s.t, i).vibration >= 2.5,
   );
+  if (stop) alerts.unshift("Simulation stop");
   const cards = [
     {
       name: "Bottles produced",
@@ -183,7 +193,7 @@ export default function App() {
         <section>
           <small>PLANNED</small>
           <p>
-            <Box /> Digital twin
+            <Box /> Fault testing
           </p>
           <p>
             <BrainCircuit /> AI copilot
@@ -227,6 +237,19 @@ export default function App() {
             </div>
             <div className="group">
               <button
+                className="estop"
+                onClick={() => {
+                  run(false);
+                  latch(!stop);
+                }}
+              >
+                {stop ? "Release stop" : "E-stop"}
+              </button>
+              <button onClick={() => switchView(!three)}>
+                <Box />
+                {three ? "2D view" : "3D view"}
+              </button>
+              <button
                 onClick={() => {
                   run(false);
                   update(initial);
@@ -234,7 +257,11 @@ export default function App() {
               >
                 <RotateCcw /> Reset
               </button>
-              <button className="primary" onClick={() => run(!running)}>
+              <button
+                disabled={stop}
+                className="primary"
+                onClick={() => run(!running)}
+              >
                 {running ? <Pause /> : <Play />}
                 {running ? "Pause" : s.t || s.partial ? "Resume" : "Start line"}
               </button>
@@ -254,15 +281,28 @@ export default function App() {
             ))}
           </div>
           <div className="middle">
-            <Line
-              phase={
-                matchMedia("(prefers-reduced-motion: reduce)").matches
-                  ? Math.floor(phase)
-                  : phase
-              }
-              id={id}
-              choose={choose}
-            />
+            {three ? (
+              <Factory3D
+                running={running}
+                phase={
+                  matchMedia("(prefers-reduced-motion: reduce)").matches
+                    ? Math.floor(phase)
+                    : phase
+                }
+                id={id}
+                choose={choose}
+              />
+            ) : (
+              <Line
+                phase={
+                  matchMedia("(prefers-reduced-motion: reduce)").matches
+                    ? Math.floor(phase)
+                    : phase
+                }
+                id={id}
+                choose={choose}
+              />
+            )}
             <article>
               <h2>Machine snapshot</h2>
               <p>
@@ -300,6 +340,28 @@ export default function App() {
                   </div>
                 ),
               )}
+              <div className="detail">
+                <small>
+                  STATION M-0{id + 1} / {status}
+                </small>
+                <p>
+                  {
+                    [
+                      "Indexes the conveyor one pitch per cycle.",
+                      "Dispenses while the conveyor is stationary.",
+                      "Presses the cap before the next index.",
+                    ][id]
+                  }
+                </p>
+                <p>
+                  {stop
+                    ? "Simulation halted. Release does not restart the line."
+                    : running
+                      ? "Cycle · " +
+                        (phase % 1 < 0.5 ? "Station dwell" : "Belt advance")
+                      : "Readings held at last sample."}
+                </p>
+              </div>
             </article>
           </div>
           <div className="middle">
@@ -307,7 +369,13 @@ export default function App() {
             <article id="alerts">
               <h2>Active alerts · {alerts.length}</h2>
               {alerts.length ? (
-                alerts.map((n) => <p key={n}>{n} outside demo limits</p>)
+                alerts.map((n) => (
+                  <p key={n}>
+                    {n === "Simulation stop"
+                      ? "Stop latched. Release, then start manually."
+                      : n + " outside demo limits"}
+                  </p>
+                ))
               ) : (
                 <p>No active warnings</p>
               )}

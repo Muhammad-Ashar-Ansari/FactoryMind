@@ -437,3 +437,62 @@ strong {
     transition: none !important;
   }
 }
+.viewport {
+  height: clamp(240px, 39vh, 435px);
+  margin: 10px 0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.viewport canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.viewport canvas:active {
+  cursor: grabbing;
+}
+.viewport + p {
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+.shell .heading .group {
+  flex-wrap: wrap;
+}
+@media (max-width: 520px) {
+  .shell .heading .group button {
+    padding: 8px;
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+.shell .presets,
+.shell .heading .group {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.shell .presets button {
+  font-size: 12px;
+  padding: 6px 9px;
+}
+.shell .estop {
+  background: #471e2c;
+  color: #ffb8bb;
+  border-color: #bc4856;
+}
+.shell button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.shell .detail {
+  margin-top: 22px;
+  border-top: 1px solid #31445a;
+  padding-top: 15px;
+}
+.shell .detail small {
+  color: #65e2cf;
+}
+.shell .viewport {
+  height: clamp(260px, 42vh, 480px);
+}
