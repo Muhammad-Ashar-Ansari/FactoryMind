@@ -1,3 +1,4 @@
+import Telemetry from "./Telemetry";
 import Oee from "./Oee";
 import { emptyLog, downtime } from "./effectiveness";
 import Quality from "./Quality";
@@ -128,6 +129,7 @@ export default function App() {
     () => matchMedia("(min-width:761px) and (max-height:720px)").matches,
   );
   const [three, switchView] = useState(false);
+  const [shift, newShift] = useState(0);
   const [stop, latch] = useState(false);
   const [running, run] = useState(false);
   const [s, update] = useState(() => fresh());
@@ -293,6 +295,7 @@ export default function App() {
                 onClick={() => {
                   run(false);
                   setLog(emptyLog());
+                  newShift((n) => n + 1);
                   end(false);
                   release(false);
                   update((old) => fresh(old.request));
@@ -346,6 +349,7 @@ export default function App() {
               }
             />
           </fieldset>
+          <Telemetry shift={shift} s={s} log={log} status={status} />
           <Oee
             s={s}
             log={log}
