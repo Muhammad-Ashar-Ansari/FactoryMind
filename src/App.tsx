@@ -1,3 +1,4 @@
+import Maintenance from "./Maintenance";
 import Telemetry from "./Telemetry";
 import Oee from "./Oee";
 import { emptyLog, downtime } from "./effectiveness";
@@ -30,25 +31,27 @@ import "./dashboard.css";
 
 const metrics = {
   rate: ["Line speed", "bottles/min", 0, 40],
-  temp: ["Temperature", "°C", 35, 55],
-  vibration: ["Vibration", "mm/s", 0, 3],
+  temp: ["Temperature", "°C", 35, 70],
+  vibration: ["Vibration", "mm/s", 0, 5],
 } as const;
 type Metric = keyof typeof metrics;
 function Trend({
   t,
   id,
   history,
+  events,
 }: {
   t: number;
   id: number;
   history: number[];
+  events: ReturnType<typeof fresh>["events"];
 }) {
   const [metric, set] = useState<Metric>("rate");
   const [cursor, point] = useState<number | null>(null);
   const [label, unit, min, max] = metrics[metric];
   const start = Math.max(0, t - 60);
   const values = Array.from({ length: t - start + 1 }, (_, j) =>
-    metric === "rate" ? history[j] : sample(start + j, id)[metric],
+    metric === "rate" ? history[j] : sample(start + j, id, events)[metric],
   );
   const x = (j: number) => j * 10;
   const y = (v: number) => 165 - (150 * (v - min)) / (max - min);
@@ -185,13 +188,15 @@ export default function App() {
         : s.t || s.partial
           ? "Paused"
           : "Ready";
-  const m = sample(s.t, id);
+  const m = sample(s.t, id, s.events);
   if (id === 0) {
     m.rpm = Math.round((m.rpm * s.active.speed) / 100);
     m.power *= s.active.speed / 100;
   }
   const alerts = stations.filter(
-    (_, i) => sample(s.t, i).temp >= 50 || sample(s.t, i).vibration >= 2.5,
+    (_, i) =>
+      sample(s.t, i, s.events).temp >= 50 ||
+      sample(s.t, i, s.events).vibration >= 2.5,
   );
   if (stop) alerts.unshift("Simulation stop");
   const cards = [
@@ -349,6 +354,13 @@ export default function App() {
               }
             />
           </fieldset>
+          <Maintenance
+            t={s.t}
+            events={s.events}
+            running={running}
+            ended={ended}
+            change={(events) => update((old) => ({ ...old, events }))}
+          />
           <Telemetry shift={shift} s={s} log={log} status={status} />
           <Oee
             s={s}
@@ -458,7 +470,7 @@ export default function App() {
             </article>
           </div>
           <div className="middle">
-            <Chart history={s.history} t={s.t} id={id} />
+            <Chart events={s.events} history={s.history} t={s.t} id={id} />
             <article id="alerts">
               <h2>Active alerts · {alerts.length}</h2>
               {alerts.length ? (

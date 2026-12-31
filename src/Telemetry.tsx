@@ -29,7 +29,7 @@ function snapshot({ s, log, status }: Input, session: string, seq: number) {
     fill_ms: s.active.fill,
     cap_ms: s.active.cap,
     readings: stations.map((_, i) => {
-      const r = sample(s.t, i),
+      const r = sample(s.t, i, s.events),
         factor = i === 0 ? s.active.speed / 100 : 1;
       return {
         temp_c: r.temp,

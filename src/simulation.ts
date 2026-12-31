@@ -6,13 +6,29 @@ export const stations = [
 export const pad = (x: number) => String(x).padStart(2, "0");
 export const elapsed = (t: number) =>
   [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map(pad).join(":");
-export function sample(t: number, i = 0) {
+export type Incident = {
+  station: number;
+  kind: "Heat" | "Vibration";
+  start: number;
+  end?: number;
+};
+export function sample(t: number, i = 0, events: Incident[] = []) {
   const rpm = 1440 - i * 210 + Math.round(14 * Math.sin(t / 7 + i));
   const temp = 39 + i * 3 + 6 * (1 - Math.exp(-t / 60)) + Math.sin(t / 6 + i);
   const vibration =
     1.4 + i * 0.16 + 0.19 * Math.sin(t / 4 + i) + 0.08 * Math.cos(t);
   const power = 2 + i * 0.4 + 0.12 * Math.sin(t / 8 + i);
-  return { rpm, temp, vibration, power };
+  const event = events.find(
+    (e) =>
+      e.station === i && t > e.start && (e.end === undefined || t <= e.end),
+  );
+  const level = event ? Math.min(1, (t - event.start) / 20) : 0;
+  return {
+    rpm,
+    temp: temp + (event?.kind === "Heat" ? 16 * level : 0),
+    vibration: vibration + (event?.kind === "Vibration" ? 2.4 * level : 0),
+    power,
+  };
 }
 export type Settings = { speed: number; fill: number; cap: number };
 export const standard: Settings = { speed: 100, fill: 800, cap: 1000 };
@@ -28,6 +44,7 @@ export function check(q: Result) {
 }
 export function fresh(active = standard) {
   return {
+    events: [] as Incident[],
     t: 0,
     partial: 0,
     cycles: 0,
@@ -45,7 +62,8 @@ export function fresh(active = standard) {
 }
 export type State = ReturnType<typeof fresh>;
 export function request(s: State, p: Settings) {
-  if (s.t === 0 && s.partial === 0) return { ...fresh(p), faults: s.faults };
+  if (s.t === 0 && s.partial === 0)
+    return { ...fresh(p), events: s.events, faults: s.faults };
   return { ...s, request: p };
 }
 // Map actual milliseconds to the shared animation landmarks (dwell, dispense, index).
