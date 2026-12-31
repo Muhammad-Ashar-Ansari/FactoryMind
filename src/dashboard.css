@@ -42,7 +42,7 @@ body {
 }
 .shell aside h2,
 .shell a,
-.shell section p,
+.shell aside section p,
 .group,
 .shell button,
 .row {
@@ -65,7 +65,7 @@ strong {
   color: #52dfc8;
 }
 .shell a,
-.shell section p {
+.shell aside section p {
   padding: 12px;
   color: #a9bbd0;
   text-decoration: none;
@@ -77,11 +77,11 @@ strong {
   background: #113537;
   color: #6aead5;
 }
-.shell section {
+.shell aside section {
   margin-top: 38px;
   color: #91a5bd;
 }
-.shell section small {
+.shell aside section small {
   padding: 12px;
   letter-spacing: 2px;
 }
@@ -89,7 +89,7 @@ strong {
   width: 74px;
 }
 .compact aside span,
-.compact section {
+.compact aside section {
   display: none;
 }
 .shell header {

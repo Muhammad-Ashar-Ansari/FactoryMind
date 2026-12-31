@@ -1,0 +1,39 @@
+.shell .review {
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid #30425a;
+  color: #d8ebff;
+}
+.shell .review p {
+  padding: 0;
+  display: block;
+}
+.shell .review small {
+  padding: 0;
+  letter-spacing: 0;
+}
+.review .selectors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  gap: 10px;
+  margin: 14px auto;
+}
+.shell .review select {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin-top: 6px;
+}
+.review .audit {
+  padding: 10px 0;
+  border-top: 1px solid #263952;
+  margin: 12px 0;
+}
+.review .row {
+  flex-wrap: wrap;
+}
+.shell .review a {
+  color: #64e2ce;
+  padding: 6px 0;
+  text-decoration: underline;
+}

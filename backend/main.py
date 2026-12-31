@@ -1,4 +1,6 @@
 """Local FactoryMind telemetry historian. One atomic record per three-station snapshot."""
+from .analytics import audit, invalid, backwards, features, export_features
+from .mqtt_bridge import bridge, lifespan
 from contextlib import contextmanager
 import csv
 import io
@@ -15,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 DB = Path(__file__).with_name("factorymind.db")
-app = FastAPI(title="FactoryMind local telemetry", version="6.1")
+app = FastAPI(title="FactoryMind local telemetry", version="6.5",lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origin_regex=r"http://(localhost|127\.0\.0\.1):51[0-9]{2}",
                    allow_methods=["POST","GET"], allow_headers=["Content-Type"])
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost","127.0.0.1"])
@@ -71,11 +73,23 @@ def health():
 
 @app.post("/telemetry")
 def record(p:Packet):
-    if p.inspected != p.accepted+p.rejected:
-        raise HTTPException(422,"Inconsistent inspection counts")
+    error=invalid(p)
+    if error:
+        raise HTTPException(422,error)
     with database() as db:
-        db.execute("INSERT OR IGNORE INTO snapshots VALUES (?,?,?)",
+        db.execute("BEGIN IMMEDIATE")
+        last=db.execute("SELECT seq,payload FROM snapshots WHERE session=? ORDER BY seq DESC LIMIT 1",(str(p.session),)).fetchone()
+        if last and p.seq<=last[0]:
+            old=db.execute("SELECT payload FROM snapshots WHERE session=? AND seq=?",(str(p.session),p.seq)).fetchone()
+            if old and Packet.model_validate_json(old[0])==p:
+                return {"saved":p.seq}
+            raise HTTPException(409,"Conflicting or out-of-order sequence")
+        if last and backwards(Packet.model_validate_json(last[1]),p):
+            raise HTTPException(422,"Timestamp or counters moved backwards")
+        inserted=db.execute("INSERT OR IGNORE INTO snapshots VALUES (?,?,?)",
                    (str(p.session),p.seq,p.model_dump_json()))
+    if inserted.rowcount:
+        bridge.mirror(p)
     return {"saved":p.seq}
 
 
@@ -109,3 +123,35 @@ def export(session:UUID|None=None):
                 yield out.getvalue()
     return StreamingResponse(rows(),media_type="text/csv",
           headers={"Content-Disposition":"attachment; filename=factorymind.csv"})
+
+@app.get("/mqtt/status")
+def mqtt_status():
+    return bridge.status()
+
+
+def load_shift(session):
+    with database() as db:
+        packets,counts=audit(db.execute("SELECT seq,payload FROM snapshots WHERE session=? ORDER BY seq",
+                                      (str(session),)),Packet)
+    if not packets:
+        raise HTTPException(404,"No usable snapshots")
+    return packets,counts
+
+
+@app.get("/analysis/{session}")
+def analysis(session:UUID):
+    packets,counts=load_shift(session)
+    last=packets[-1]
+    stride=max(1,(len(packets)+598)//599)
+    series=packets[:-1:stride]+[last]
+    return dict(summary=last,checks=counts,valid=len(packets),
+                feature_rows=sum(1 for _ in features(packets)),
+                series=[dict(seq=p.seq,seconds=p.run_s+p.downtime_s,state=p.state,
+                             readings=p.readings,oee=p.oee_pct) for p in series])
+
+
+@app.get("/features/{session}.csv")
+def dataset(session:UUID):
+    packets,_=load_shift(session)
+    return StreamingResponse(export_features(packets),media_type="text/csv",
+        headers={"Content-Disposition":f"attachment; filename=features-{session}.csv"})

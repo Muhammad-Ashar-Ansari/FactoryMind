@@ -1,3 +1,4 @@
+import History from "./History";
 import { useEffect, useRef, useState } from "react";
 import { sample, stations, totals, type State } from "./simulation";
 import { metrics, type Log } from "./effectiveness";
@@ -49,6 +50,7 @@ export default function Telemetry(input: Input) {
     saved: 0,
     pending: 0,
     dropped: 0,
+    invalid: 0,
     session: "",
   });
   useEffect(() => {
@@ -58,13 +60,21 @@ export default function Telemetry(input: Input) {
       seq = 0,
       saved = 0,
       dropped = 0,
+      invalid = 0,
       busy = false,
       alive = true,
       stamp = "";
     const queue: ReturnType<typeof snapshot>[] = [];
     const report = (status: string) => {
       if (alive)
-        set({ status, saved, pending: queue.length, dropped, session });
+        set({
+          status,
+          saved,
+          pending: queue.length,
+          dropped,
+          invalid,
+          session,
+        });
     };
     const flush = async () => {
       if (busy) return;
@@ -85,6 +95,11 @@ export default function Telemetry(input: Input) {
             body: JSON.stringify(packet),
             signal: AbortSignal.timeout(2500),
           });
+          if (response.status === 422 || response.status === 409) {
+            invalid++;
+            queue.shift();
+            continue;
+          }
           if (!response.ok || (await response.json()).saved !== packet.seq)
             throw Error();
           if (packet.session === session) saved++;
@@ -141,11 +156,13 @@ export default function Telemetry(input: Input) {
         <h2>Local telemetry</h2>
         <strong>{info.status}</strong>
       </div>
+      {local && <BrokerPanel />}
       {local ? (
         <>
           <p>
             {info.saved} snapshots saved this shift · {info.saved * 3} station
-            rows · {info.pending} queued · {info.dropped} dropped
+            rows · {info.pending} queued · {info.dropped} dropped ·{" "}
+            {info.invalid} refused
           </p>
           <div className="group">
             {info.saved > 0 && (
@@ -154,18 +171,103 @@ export default function Telemetry(input: Input) {
               </a>
             )}
             <a href={base + "/export.csv"}>All shifts CSV</a>
-            <a target="_blank" rel="noreferrer" href={base + "/history"}>
-              Recent shifts
-            </a>
+            <a href="#shift-history">Shift history</a>
           </div>
           <small>
             Simulated readings · M-01 drive / M-02 filler / M-03 capper ·
             Stopped states hold the last sensor sample.
           </small>
+          <History base={base} />
         </>
       ) : (
         <p>Open the local Vite dashboard to record readings.</p>
       )}
     </article>
+  );
+}
+
+type Broker = {
+  state: string;
+  sent: number;
+  received: number;
+  skipped: number;
+  heartbeat_s: number | null;
+  topics: Record<string, number>;
+};
+function BrokerPanel() {
+  const [result, setResult] = useState<Broker | null>(null);
+  const [message, setMessage] = useState("Checking");
+  useEffect(() => {
+    let live = true;
+    let timer: number;
+    async function poll() {
+      try {
+        const res = await fetch(base + "/mqtt/status", {
+          signal: AbortSignal.timeout(2500),
+        });
+        if (!res.ok) throw Error();
+        const data: Broker = await res.json();
+        if (live) setResult(data);
+      } catch {
+        if (live) {
+          setResult(null);
+          setMessage("API unavailable");
+        }
+      } finally {
+        if (live) timer = window.setTimeout(poll, 1500);
+      }
+    }
+    void poll();
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, []);
+  return (
+    <>
+      <p role="status">
+        {!result
+          ? message
+          : result.state === "Online"
+            ? "MQTT heartbeat healthy"
+            : "MQTT · " +
+              result.state +
+              " · Check Mosquitto. Local recording is independent."}
+      </p>
+      <details style={{ marginTop: 12 }}>
+        <summary style={{ cursor: "pointer" }}>
+          MQTT ·{" "}
+          <strong
+            style={{
+              color: result?.state === "Online" ? "#50dfbe" : "#ffbf70",
+            }}
+          >
+            {result?.state ?? message}
+          </strong>{" "}
+          {result && " · " + result.received + " received"}
+        </summary>
+        {result && (
+          <>
+            <p>
+              {result.sent} submitted · {result.skipped} skipped · Heartbeat{" "}
+              {result.heartbeat_s === null
+                ? "pending"
+                : result.heartbeat_s + " s ago"}
+            </p>
+            <small>
+              Local broker · Counts since backend start, including heartbeats
+            </small>
+            {Object.entries(result.topics)
+              .sort()
+              .map(([name, n]) => (
+                <div className="row" key={name}>
+                  <code style={{ overflowWrap: "anywhere" }}>{name}</code>
+                  <strong>{n}</strong>
+                </div>
+              ))}
+          </>
+        )}
+      </details>
+    </>
   );
 }
