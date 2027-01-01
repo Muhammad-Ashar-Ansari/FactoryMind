@@ -1,3 +1,4 @@
+import Insights from "./Insights";
 import { ArrowUpRight, Factory } from "lucide-react";
 import { lines, combine, percent, type Summary } from "./fleet";
 import "./fleet.css";
@@ -64,6 +65,7 @@ export default function FleetPanel({
           </article>
         ))}
       </div>
+      <Insights rows={rows} />
       <div className="fleetGrid">
         {rows.map((r, i) => (
           <article key={i}>

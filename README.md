@@ -12,7 +12,7 @@ The project aims to provide an interactive virtual manufacturing
 environment where users can monitor equipment, introduce machinery
 faults and investigate maintenance decisions.
 
-> Development status: Phase 02 — Project Foundation
+> Development status: Phase 13 — Standalone demo ready for deployment
 
 ---
 
@@ -58,20 +58,14 @@ Quality Inspection → Packaging → Storage
 | Industrial Communication (Planned) | MQTT |
 | Database (Planned) | SQLite |
 
-## Development Roadmap
+## Implemented milestones
 
-- [x] Phase 01 — Requirements and system architecture
-- [x] Phase 02 — Frontend initialization and project structure
-- [ ] Phase 03 — Industrial dashboard
-- [ ] Phase 04 — Interactive 3D factory
-- [ ] Phase 05 — Manufacturing simulation
-- [ ] Phase 06 — Sensor monitoring
-- [ ] Phase 07 — Fault injection
-- [ ] Phase 08 — Machine learning
-- [ ] Phase 09 — AI maintenance assistant
-- [ ] Phase 10 — Agentic maintenance workflows
-- [ ] Phase 11 — Testing and optimization
-- [ ] Phase 12 — Public deployment
+- 01–04 · Dashboard and interactive 2D and 3D bottling line
+- 05–07 · Quality, OEE, telemetry and simulated health forecasts
+- 08–10 · Fault testing, maintenance copilot and PLC simulation
+- 11 · Three independently controlled lines
+- 12 · Factory loss analysis and recovery scenarios
+- 13 · Shift reports and standalone demo build
 
 ## Getting Started
 
@@ -98,13 +92,11 @@ Open the local URL displayed in your terminal.
 npm run build
 ```
 
-## Current Status
+## Standalone demo
 
-The frontend development environment, application structure,
-design foundation and initial interface have been established.
+Run `npm run build:demo` and serve the contents of `dist-demo` on a static host. The demo works under a subdirectory and disables local API calls. No public deployment is configured.
 
-Industrial simulation, machine learning and AI functionality
-are under development.
+Open Factory → Loss analysis & shift report. See [analytics and demo guide](docs/phase-12-13.md).
 
 ## Engineering Scope
 

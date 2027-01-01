@@ -456,6 +456,7 @@ function Engine({
         energy: s.kwh,
         rate: running ? rate(s.active) : 0,
         planned,
+        runtime, partialCycle: s.ms, idealCycle: ideal,
         productive: ideal * (s.cycles - s.rejected),
         alerts,
         running,

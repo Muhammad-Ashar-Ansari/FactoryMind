@@ -14,6 +14,7 @@ export type Summary = {
   energy: number;
   rate: number;
   planned: number;
+  runtime: number; partialCycle: number; idealCycle: number;
   productive: number;
   alerts: string[];
   running: boolean;

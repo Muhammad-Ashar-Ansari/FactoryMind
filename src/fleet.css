@@ -73,3 +73,83 @@
     display: none;
   }
 }
+.insights {
+  background: #101d2d;
+  border: 1px solid #304258;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.insights summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #8ae8d7;
+}
+.insights[open] > * + * {
+  margin-top: 14px;
+}
+.lossLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 14px;
+}
+.lossLegend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.lossLine {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 7px 14px;
+  align-items: center;
+}
+.lossLine small {
+  grid-column: 1/-1;
+}
+.lossBar {
+  display: flex;
+  height: 12px;
+  border-radius: 5px;
+  background: #26384b;
+  overflow: hidden;
+}
+.lossBar i,
+.lossLegend i {
+  background: #54dabe;
+}
+.lossBar i:nth-child(2),
+.lossLegend span:nth-child(2) i {
+  background: #ffbb65;
+}
+.lossBar i:nth-child(3),
+.lossLegend span:nth-child(3) i {
+  background: #78a4ff;
+}
+.lossBar i:nth-child(4),
+.lossLegend span:nth-child(4) i {
+  background: #ff8290;
+}
+.lossBar i:nth-child(5),
+.lossLegend span:nth-child(5) i {
+  background: #8893ab;
+}
+.whatIf {
+  border-top: 1px solid #304258;
+  padding-top: 12px;
+}
+.whatIf .group {
+  margin: 12px 0;
+}
+.whatIf strong {
+  color: #8ae8d7;
+}
+.whatIf input {
+  vertical-align: middle;
+  max-width: 100%;
+  accent-color: #54dabe;
+}

@@ -63,3 +63,4 @@ coverage/
 
 # TypeScript cache
 *.tsbuildinfo
+/dist-demo/
