@@ -1,3 +1,6 @@
+import { Cpu } from "lucide-react";
+import PLCPanel from "./PLCPanel";
+import { scan, tick, initialPLC, toggleInput, acknowledge } from "./plc";
 import { Health, Efficiency } from "./Overview";
 import {
   Radio,
@@ -39,7 +42,7 @@ import {
   Gauge,
   ChevronRight,
 } from "lucide-react";
-import { stations, sample, advance, elapsed } from "./simulation";
+import { stations, sample, elapsed } from "./simulation";
 import "./dashboard.css";
 import "./workspace.css";
 const pages = [
@@ -47,6 +50,7 @@ const pages = [
   ["twin", "Digital twin", Box],
   ["production", "Production", SlidersHorizontal],
   ["analytics", "Analytics", ChartNoAxesCombined],
+  ["plc", "Virtual PLC", Cpu],
   ["maintenance", "Maintenance", Wrench],
   ["faults", "Fault simulator", TriangleAlert],
   ["copilot", "AI copilot", BrainCircuit],
@@ -183,7 +187,13 @@ export default function App() {
   const [released, release] = useState(false);
   const runtime = s.t * 1000 + s.partial;
   const blocked = !!trip(s.failures, runtime);
-  const running = enabled && !blocked;
+  const [plc, configure] = useState(initialPLC);
+  const io = scan(s, plc, enabled, stop, ended);
+  const running = io.running;
+  const finished = plc.single && enabled && s.cycles >= plc.target;
+  useEffect(() => {
+    if (finished) run(false);
+  }, [finished]);
   const activeFaults = s.failures.filter((f) => f.closed === undefined);
   const planned =
     runtime + Object.values(log.totals).reduce((a, b) => a + b, 0);
@@ -197,9 +207,11 @@ export default function App() {
     ? "E-stop"
     : blocked
       ? "Equipment fault"
-      : released
-        ? "Awaiting restart"
-        : "Operator pause";
+      : plc.latched
+        ? "PLC interlock"
+        : released
+          ? "Awaiting restart"
+          : "Operator pause";
 
   useEffect(() => {
     if (running || ended || !runtime) return;
@@ -227,15 +239,19 @@ export default function App() {
       const delta = Math.min(100, now - last);
       last = now;
       update((old) =>
-        advance(
+        tick(
           old,
+          plc,
           delta,
           Object.values(log.totals).reduce((a, b) => a + b, 0),
+          enabled,
+          stop,
+          ended,
         ),
       );
     }, 33);
     return () => clearInterval(h);
-  }, [running, log.totals]);
+  }, [running, log.totals, plc, enabled, stop, ended]);
   const phase = position(s);
   const capProgress = matchMedia("(prefers-reduced-motion: reduce)").matches
     ? 0
@@ -261,6 +277,7 @@ export default function App() {
       sample(s.t, i, s.events).vibration >= 2.5,
   );
   alerts.push(...activeFaults.map((f) => catalog[f.code][0]));
+  if (plc.latched) alerts.push("PLC interlock");
   if (stop) alerts.unshift("Simulation stop");
   const cards = [
     {
@@ -386,6 +403,7 @@ export default function App() {
                 onClick={() => {
                   run(false);
                   setLog(emptyLog());
+                  configure((p) => ({ ...p, single: false, target: 0 }));
                   newShift((n) => n + 1);
                   end(false);
                   release(false);
@@ -395,19 +413,50 @@ export default function App() {
                 <RotateCcw /> Reset
               </button>
               <button
-                disabled={stop || ended || blocked}
+                disabled={!io.permit}
                 className="primary"
                 onClick={() => {
                   setLog((l) => ({ ...l, open: false }));
                   release(false);
+                  if (!running && plc.single)
+                    configure({ ...plc, target: s.cycles + 1 });
                   run(!running);
                 }}
               >
                 {running ? <Pause /> : <Play />}
-                {running ? "Pause" : s.t || s.partial ? "Resume" : "Start line"}
+                {running
+                  ? "Pause"
+                  : plc.single
+                    ? "Run cycle"
+                    : s.t || s.partial
+                      ? "Resume"
+                      : "Start line"}
               </button>
             </div>
           </div>
+          {plc.latched && !ended && page !== "plc" && (
+            <a href="#plc" className="tripLink">
+              <Cpu /> PLC interlock · Review inputs and acknowledge
+            </a>
+          )}
+          {page === "plc" && (
+            <PLCPanel
+              s={s}
+              io={io}
+              p={plc}
+              ended={ended}
+              mode={(single) => {
+                run(false);
+                configure({ ...plc, single, target: s.cycles });
+              }}
+              toggle={(i) => {
+                run(false);
+                release(true);
+                configure(toggleInput(plc, i));
+              }}
+              ack={() => configure(acknowledge(plc))}
+            />
+          )}
           {blocked && page !== "faults" && !ended && (
             <a className="tripLink" href="#faults">
               <TriangleAlert /> Fault stop · Review and repair <ChevronsRight />
@@ -509,9 +558,11 @@ export default function App() {
                   <p key={n}>
                     {n === "Simulation stop"
                       ? "Stop latched. Release, then start manually."
-                      : stations.includes(n)
-                        ? n + " outside demo limits"
-                        : n + " · Injected fault"}
+                      : n === "PLC interlock"
+                        ? "PLC interlock · Check virtual inputs"
+                        : stations.includes(n)
+                          ? n + " outside demo limits"
+                          : n + " · Injected fault"}
                   </p>
                 ))
               ) : (
@@ -527,7 +578,7 @@ export default function App() {
             </article>
           </div>
           <div hidden={page !== "connectivity"}>
-            <Telemetry shift={shift} s={s} log={log} status={status} />
+            <Telemetry plc={io} shift={shift} s={s} log={log} status={status} />
           </div>
           <div hidden={page !== "analytics"}>
             <Oee

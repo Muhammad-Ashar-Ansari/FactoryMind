@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 DB = Path(__file__).with_name("factorymind.db")
-app = FastAPI(title="FactoryMind local telemetry", version="9.0",lifespan=lifespan)
+app = FastAPI(title="FactoryMind local telemetry", version="10.0",lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origin_regex=r"http://(localhost|127\.0\.0\.1):51[0-9]{2}",
                    allow_methods=["POST","GET"], allow_headers=["Content-Type"])
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost","127.0.0.1"])
@@ -44,6 +44,17 @@ class Reading(BaseModel):
     power_kw: float
 
 
+class PLCImage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: Literal["Auto", "Single"]
+    step: Literal["Approach","Fill","Return","Wait for cap","Index","Inhibited","Idle","E-stop","Fault stop","Closed"]
+    inputs: tuple[bool,bool,bool,bool,bool,bool]
+    outputs: tuple[bool,bool,bool,bool]
+    permit: bool
+    latched: bool
+    running: bool
+
+
 class Packet(BaseModel):
     model_config = ConfigDict(extra="forbid",allow_inf_nan=False)
     session: UUID
@@ -61,6 +72,7 @@ class Packet(BaseModel):
     speed_pct: float
     fill_ms: int
     cap_ms: int
+    plc: PLCImage | None = None
     equipment: list[str] = Field(default_factory=list, max_length=8)
     readings: tuple[Reading,Reading,Reading]
 

@@ -1,15 +1,27 @@
+import type { scan } from "./plc";
 import { reading, catalog, tripAt } from "./reliability";
 import { base, local } from "./connection";
 import { useEffect, useRef, useState } from "react";
 import { sample, stations, totals, type State } from "./simulation";
 import { metrics, type Log } from "./effectiveness";
 
-type Input = { s: State; log: Log; status: string; shift: number };
-function snapshot({ s, log, status }: Input, session: string, seq: number) {
+type Input = {
+  plc: ReturnType<typeof scan>;
+  s: State;
+  log: Log;
+  status: string;
+  shift: number;
+};
+function snapshot(
+  { s, log, status, plc }: Input,
+  session: string,
+  seq: number,
+) {
   const q = totals(s),
     m = metrics(s, log);
   return {
     session,
+    plc,
     seq,
     utc_ms: Date.now(),
     state: status,
@@ -128,6 +140,10 @@ export default function Telemetry(input: Input) {
       }
       const key =
         state.status +
+        ":" +
+        state.plc.inputs.join("") +
+        state.plc.mode +
+        state.plc.latched +
         ":" +
         state.s.failures
           .map((f) => (f.closed === undefined ? f.code : "x"))

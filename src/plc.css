@@ -1,0 +1,90 @@
+.plc,
+.ioGrid,
+.plcSteps {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ioGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+}
+.plc h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.plc h2 svg,
+.plc code {
+  color: #91bde9;
+}
+.plc .row,
+.plcModes {
+  flex-wrap: wrap;
+}
+.plcModes,
+.plcSteps {
+  margin: 14px 0;
+}
+.plcSteps {
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 6px;
+}
+.plcSteps span,
+.bit strong {
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #0a1525;
+  color: #acbdd4;
+}
+.plc [data-lit="true"],
+.plc button[aria-pressed="true"] {
+  color: #6aefd6;
+  background: #123b39;
+  border-color: #228a7c;
+}
+.bit,
+.plcTimer {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #26394e;
+  grid-template-columns: auto 1fr auto;
+}
+.plcTimer progress {
+  width: 100%;
+  min-width: 0;
+  accent-color: #55debe;
+}
+.plc .bit button,
+.bit strong {
+  font-size: 13px;
+  padding: 6px 10px;
+  min-width: 52px;
+  justify-content: center;
+  text-align: center;
+}
+.plc .bit button[aria-pressed="false"] {
+  color: #ffc28d;
+  border-color: #e0a45d;
+}
+.plc .permit,
+.plc .permit button {
+  margin-top: 12px;
+}
+.plc small {
+  display: block;
+  margin-top: 10px;
+}
+@media (max-width: 540px) {
+  .plcTimer {
+    grid-template-columns: 1fr auto;
+  }
+  .plcTimer progress {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .plc code {
+    font-size: 12px;
+  }
+}

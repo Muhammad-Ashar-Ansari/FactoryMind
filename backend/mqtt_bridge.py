@@ -74,6 +74,10 @@ class Bridge:
     def mirror(self, p):
         meta = dict(session=str(p.session), seq=p.seq, utc_ms=p.utc_ms, state=p.state)
         warnings = list(p.equipment)
+        if p.plc is not None:
+            self.send("line/plc", dict(meta, **p.plc.model_dump()))
+            if p.plc.latched:
+                warnings.append("PLC interlock")
         for i,r in enumerate(p.readings,1):
             self.send(f"m0{i}/telemetry",dict(meta,**r.model_dump()))
             if r.temp_c>=50 or r.vibration_mm_s>=2.5:

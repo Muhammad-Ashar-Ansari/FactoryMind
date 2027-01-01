@@ -62,11 +62,13 @@ export function Health({
             <a
               key={n}
               href={
-                stations.includes(n)
-                  ? "#maintenance"
-                  : n === "Simulation stop"
-                    ? "#overview"
-                    : "#faults"
+                n === "PLC interlock"
+                  ? "#plc"
+                  : stations.includes(n)
+                    ? "#maintenance"
+                    : n === "Simulation stop"
+                      ? "#overview"
+                      : "#faults"
               }
             >
               <TriangleAlert />

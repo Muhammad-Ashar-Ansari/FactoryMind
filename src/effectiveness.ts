@@ -1,10 +1,15 @@
 import { period, type State } from "./simulation";
 export const ideal = period({ speed: 150, fill: 400, cap: 500 });
 export type Reason =
-  "Equipment fault" | "Operator pause" | "E-stop" | "Awaiting restart";
+  | "PLC interlock"
+  | "Equipment fault"
+  | "Operator pause"
+  | "E-stop"
+  | "Awaiting restart";
 export function emptyLog() {
   return {
     totals: {
+      "PLC interlock": 0,
       "Equipment fault": 0,
       "Operator pause": 0,
       "E-stop": 0,
