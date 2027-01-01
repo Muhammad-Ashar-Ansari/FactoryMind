@@ -1,4 +1,4 @@
-import Insights from "./Insights";
+import Insights from "./InsightsPanel";
 import {
   Package,
   Gauge,
