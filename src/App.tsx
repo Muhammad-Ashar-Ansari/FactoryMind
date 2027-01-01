@@ -1,3 +1,4 @@
+import Copilot from "./Copilot";
 import Maintenance from "./Maintenance";
 import Telemetry from "./Telemetry";
 import Oee from "./Oee";
@@ -234,16 +235,11 @@ export default function App() {
             <TriangleAlert />
             <span>Alerts</span>
           </a>
+          <a href="#copilot" aria-label="AI copilot">
+            <BrainCircuit />
+            <span>AI copilot</span>
+          </a>
         </nav>
-        <section>
-          <small>PLANNED</small>
-          <p>
-            <Box /> Fault testing
-          </p>
-          <p>
-            <BrainCircuit /> AI copilot
-          </p>
-        </section>
       </aside>
       <main id="overview">
         <header className="row">
@@ -354,6 +350,7 @@ export default function App() {
               }
             />
           </fieldset>
+          <Copilot key={shift} s={s} log={log} status={status} />
           <Maintenance
             t={s.t}
             events={s.events}

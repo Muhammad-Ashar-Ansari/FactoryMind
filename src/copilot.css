@@ -1,0 +1,71 @@
+#copilot {
+  scroll-margin-top: 12px;
+}
+#copilot h2,
+#copilot form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#copilot h2 svg,
+#copilot strong {
+  color: #5ce3ca;
+}
+#copilot form {
+  margin: 14px 0;
+}
+#copilot input {
+  flex: 1;
+  min-width: 0;
+  color: #effaff;
+  background: #091522;
+  padding: 12px;
+  border: 1px solid #405773;
+  border-radius: 9px;
+  font: inherit;
+}
+#copilot .row,
+#copilot .group {
+  flex-wrap: wrap;
+}
+#copilot button {
+  font-size: 14px;
+  padding: 8px 12px;
+}
+#copilot form button,
+#copilot button[aria-pressed="true"] {
+  background: #52ddc4;
+  color: #071928;
+}
+.insight {
+  background: #0b1726;
+  border-left: 3px solid #54d8c1;
+  border-radius: 6px;
+  padding: 14px;
+  margin-top: 14px;
+  white-space: pre-line;
+}
+#copilot .insight p {
+  margin: 6px 0;
+  color: #deebfa;
+}
+.loss {
+  display: grid;
+  grid-template-columns: min(43%, 210px) 1fr 66px;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 14px;
+}
+.loss > div,
+.loss > div > div {
+  height: 7px;
+  background: #293d56;
+  border-radius: 6px;
+}
+.loss > div > div {
+  background: #8cb3ff;
+}
+.loss span:last-child {
+  text-align: right;
+}
