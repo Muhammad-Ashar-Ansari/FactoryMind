@@ -72,7 +72,7 @@ strong {
   border-radius: 8px;
 }
 .shell a:hover,
-.shell a:first-child,
+.shell nav a[aria-current],
 .machine[aria-pressed="true"] {
   background: #113537;
   color: #6aead5;

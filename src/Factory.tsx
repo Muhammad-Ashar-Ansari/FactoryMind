@@ -1,3 +1,4 @@
+import { ArrowUpRight } from "lucide-react";
 import type { Result } from "./simulation";
 import { bay } from "./Bay";
 import { useEffect, useRef, useState } from "react";
@@ -326,6 +327,7 @@ function scene(host: HTMLDivElement, select: (n: number) => void) {
   };
 }
 export default function Factory({
+  visible,
   qc,
   upcoming,
   previous,
@@ -336,6 +338,7 @@ export default function Factory({
   running,
   alarms,
 }: {
+  visible: boolean;
   qc: Result;
   upcoming: Result;
   previous: Result;
@@ -366,6 +369,7 @@ export default function Factory({
     view.current?.options(detail, labels);
   }, [detail, labels, choose]);
   useEffect(() => {
+    if (!visible) return;
     view.current?.frame(
       qc,
       upcoming,
@@ -376,11 +380,24 @@ export default function Factory({
       running,
       alarms,
     );
-  }, [qc, upcoming, previous, capProgress, phase, id, running, alarms]);
+  }, [
+    visible,
+    qc,
+    upcoming,
+    previous,
+    capProgress,
+    phase,
+    id,
+    running,
+    alarms,
+  ]);
   return (
     <article id="machines">
       <div className="row presets">
-        <h2>Line 01 · Bottling bay</h2>
+        <h2>3D bottling bay</h2>
+        <a className="openTwin" href="#twin">
+          Open digital twin <ArrowUpRight />
+        </a>
         <div className="group presets">
           {["Top", "Front", "Operator"].map((n, i) => (
             <button key={n} onClick={() => view.current?.home(i + 1)}>

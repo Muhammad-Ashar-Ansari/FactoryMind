@@ -1,3 +1,4 @@
+import { ArrowUpRight } from "lucide-react";
 import type { Result } from "./simulation";
 import { stations } from "./simulation";
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
@@ -26,6 +27,9 @@ export default function Line({
     <article className="line" id="machines">
       <div className="row">
         <h2>Bottling line</h2>
+        <a className="openTwin" href="#twin">
+          Open digital twin <ArrowUpRight />
+        </a>
         <small>01 / Indexed conveyor</small>
       </div>
       <svg

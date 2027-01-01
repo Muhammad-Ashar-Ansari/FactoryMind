@@ -1,14 +1,9 @@
 import { reading, catalog, tripAt } from "./reliability";
-import History from "./History";
+import { base, local } from "./connection";
 import { useEffect, useRef, useState } from "react";
 import { sample, stations, totals, type State } from "./simulation";
 import { metrics, type Log } from "./effectiveness";
 
-const base = "http://127.0.0.1:8000";
-const local =
-  ["localhost", "127.0.0.1"].includes(location.hostname) &&
-  location.protocol === "http:" &&
-  /^51\d\d$/.test(location.port);
 type Input = { s: State; log: Log; status: string; shift: number };
 function snapshot({ s, log, status }: Input, session: string, seq: number) {
   const q = totals(s),
@@ -186,13 +181,12 @@ export default function Telemetry(input: Input) {
               </a>
             )}
             <a href={base + "/export.csv"}>All shifts CSV</a>
-            <a href="#shift-history">Shift history</a>
+            <a href="#analytics">Shift history</a>
           </div>
           <small>
             Simulated readings · M-01 drive / M-02 filler / M-03 capper ·
             Stopped states hold the last sensor sample.
           </small>
-          <History base={base} />
         </>
       ) : (
         <p>Open the local Vite dashboard to record readings.</p>
