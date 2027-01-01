@@ -3,6 +3,7 @@ import { contacts, type PLC, type scan } from "./plc";
 import { period, type State } from "./simulation";
 import "./plc.css";
 type Props = {
+  line: string;
   s: State;
   p: PLC;
   io: ReturnType<typeof scan>;
@@ -12,6 +13,7 @@ type Props = {
   mode: (single: boolean) => void;
 };
 export default function PLCPanel({
+  line,
   s,
   p,
   io,
@@ -34,7 +36,7 @@ export default function PLCPanel({
       <article>
         <div className="row">
           <h2>
-            <Cpu /> PLC 01 · Bottling sequence
+            <Cpu /> PLC {line} · Bottling sequence
           </h2>
           <b>{io.step}</b>
         </div>
@@ -49,7 +51,9 @@ export default function PLCPanel({
               {n}
             </button>
           ))}
-          <strong>{s.cycles} complete {s.cycles === 1 ? "cycle" : "cycles"}</strong>
+          <strong>
+            {s.cycles} complete {s.cycles === 1 ? "cycle" : "cycles"}
+          </strong>
         </div>
         <p>
           {p.single

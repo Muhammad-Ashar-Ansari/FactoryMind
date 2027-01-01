@@ -5,20 +5,25 @@ import type { State } from "./simulation";
 import type { Log } from "./effectiveness";
 import "./copilot.css";
 export default function Copilot({
+  line,
+  visible,
   s,
   log,
   status,
 }: {
+  line: string;
+  visible: boolean;
   s: State;
   log: Log;
   status: string;
 }) {
   const [q, ask] = useState("");
   const [topic, select] = useState<Topic | null>("Shift summary");
+  if (!visible) return null;
   const report = analyze(s, log, status);
   function save() {
     const text = [
-      "FactoryMind | Line 01 | Simulation",
+      "FactoryMind | Line " + line + " | Simulation",
       new Date().toISOString(),
       ...topics.map((k) => k + "\n" + report.detail[k]),
       "Equivalent lost time",
@@ -30,7 +35,7 @@ export default function Copilot({
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = "FactoryMind-shift-" + Date.now() + ".txt";
+    a.download = "FactoryMind-" + line + "-shift-" + Date.now() + ".txt";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }

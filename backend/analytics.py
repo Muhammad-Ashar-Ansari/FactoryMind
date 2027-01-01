@@ -72,7 +72,7 @@ def features(packets):
             w.append(r)
             if len(w)<5:
                 continue
-            row=[str(p.session),p.seq,p.utc_ms,p.run_s,f"M-0{i+1}","simulation",p.speed_pct,p.fill_ms,p.cap_ms]
+            row=[p.line,str(p.session),p.seq,p.utc_ms,p.run_s,f"M-0{i+1}","simulation",p.speed_pct,p.fill_ms,p.cap_ms]
             for k in FIELDS:
                 values=[getattr(obj,k) for obj in w]
                 row.extend([values[-1],fmean(values),pstdev(values),values[-1]-values[0]])
@@ -82,7 +82,7 @@ def features(packets):
 def export_features(packets):
     buf=io.StringIO()
     writer=csv.writer(buf)
-    writer.writerow(["session","seq","utc_ms","run_s","machine","source","speed_pct","fill_ms","cap_ms"]+
+    writer.writerow(["line","session","seq","utc_ms","run_s","machine","source","speed_pct","fill_ms","cap_ms"]+
                     [k+s for k in FIELDS for s in ("","_mean5","_std5","_delta5")])
     yield buf.getvalue()
     for row in features(packets):

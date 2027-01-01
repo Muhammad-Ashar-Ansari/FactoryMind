@@ -1,3 +1,7 @@
+import { useLayoutEffect, useRef } from "react";
+import { lines } from "./fleet";
+import { ideal } from "./effectiveness";
+import FleetPanel, { type Control } from "./FleetPanel";
 import { Cpu } from "lucide-react";
 import PLCPanel from "./PLCPanel";
 import { scan, tick, initialPLC, toggleInput, acknowledge } from "./plc";
@@ -40,12 +44,12 @@ import {
   Package,
   Timer,
   Gauge,
-  ChevronRight,
 } from "lucide-react";
 import { stations, sample, elapsed } from "./simulation";
 import "./dashboard.css";
 import "./workspace.css";
 const pages = [
+  ["factory", "Factory", Factory],
   ["overview", "Overview", LayoutDashboard],
   ["twin", "Digital twin", Box],
   ["production", "Production", SlidersHorizontal],
@@ -71,11 +75,13 @@ const metrics = {
 } as const;
 type Metric = keyof typeof metrics;
 function Trend({
+  line,
   t,
   id,
   history,
   events,
 }: {
+  line: string;
   t: number;
   id: number;
   history: number[];
@@ -111,7 +117,8 @@ function Trend({
         </select>
       </div>
       <p>
-        {metric === "rate" ? "Line 01" : stations[id]} · {label} · 60 s window
+        {metric === "rate" ? "Line " + line : stations[id]} · {label} · 60 s
+        window
       </p>
       <div className="reading">
         {values[j].toFixed(metric === "rate" ? 1 : 2)}{" "}
@@ -167,8 +174,7 @@ export default function App() {
     () => matchMedia("(min-width:761px) and (max-height:720px)").matches,
   );
   const [page, setPage] = useState(route);
-  const home = page === "overview",
-    visual = home || page === "twin";
+
   useEffect(() => {
     function navigate() {
       setPage(route());
@@ -177,11 +183,151 @@ export default function App() {
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
+  const [clock, time] = useState(() => new Date());
+  useEffect(() => {
+    const h = setInterval(() => time(new Date()), 1000);
+    return () => clearInterval(h);
+  }, []);
+
+  const [selected, chooseLine] = useState(0);
+  const latest = useRef<Control[]>([]);
+  const [units, publish] = useState<Control[]>([]);
+  useEffect(() => {
+    const refresh = () => publish(latest.current.slice());
+    refresh();
+    const h = setInterval(refresh, 300);
+    return () => clearInterval(h);
+  }, []);
+  function open(i: number, overview = true) {
+    chooseLine(i);
+    if (overview) location.hash = "overview";
+    window.scrollTo(0, 0);
+  }
+  return (
+    <div className={compact ? "shell compact" : "shell"}>
+      <aside>
+        <h2>
+          <Factory />
+          <span>FactoryMind</span>
+        </h2>
+        <nav aria-label="Workspace">
+          {pages.map(([key, label, Icon], i) => (
+            <div key={key}>
+              {(i === 0 || i === 5) && (
+                <small>{i ? "Engineering" : "Operations"}</small>
+              )}
+              <a
+                href={"#" + key}
+                aria-label={label}
+                aria-current={page === key ? "page" : undefined}
+                title={label}
+              >
+                <Icon />
+                <span>{label}</span>
+              </a>
+            </div>
+          ))}
+        </nav>
+        <div className="brandNote">
+          <Radio />
+          <span>Local simulation</span>
+        </div>
+      </aside>
+      <main data-page={page}>
+        <header className="row">
+          <div className="group">
+            <button
+              aria-label="Toggle sidebar"
+              className="toggleSide"
+              onClick={() => toggle(!compact)}
+            >
+              <PanelLeft />
+            </button>
+            <select
+              className="mobileNav"
+              aria-label="Workspace"
+              value={page}
+              onChange={(e) => (location.hash = e.target.value)}
+            >
+              {pages.map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <select
+              className="linePick"
+              aria-label="Select line"
+              value={page === "factory" ? "all" : String(selected)}
+              onChange={(e) => {
+                if (e.target.value === "all") location.hash = "factory";
+                else open(Number(e.target.value), page === "factory");
+              }}
+            >
+              <option value="all">All lines</option>
+              {lines.map((l, i) => (
+                <option key={l.id} value={i}>
+                  Line {l.id}
+                </option>
+              ))}
+            </select>
+            <a className="plantLink" href="#factory" title="Factory status">
+              {units.filter((u) => u.summary.running).length}/3 running ·{" "}
+              {units.reduce((n, u) => n + u.summary.alerts.length, 0)} alerts
+            </a>
+          </div>
+          <div className="group">
+            <b>SIMULATION</b>
+            <button
+              aria-label="Fullscreen"
+              onClick={() =>
+                document.fullscreenElement
+                  ? document.exitFullscreen()
+                  : document.documentElement.requestFullscreen()
+              }
+            >
+              <Maximize />
+            </button>
+            <time>{clock.toLocaleTimeString()}</time>
+          </div>
+        </header>
+        <div className="body">
+          {page === "factory" && units.length === lines.length && (
+            <FleetPanel units={units} open={open} />
+          )}
+          {lines.map((l, i) => (
+            <Engine
+              key={l.id}
+              index={i}
+              page={page}
+              active={page !== "factory" && i === selected}
+              controllers={latest}
+            />
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+}
+function Engine({
+  index,
+  page,
+  active,
+  controllers,
+}: {
+  index: number;
+  page: string;
+  active: boolean;
+  controllers: { current: Control[] };
+}) {
+  const line = lines[index].id;
+  const home = page === "overview",
+    visual = active && (home || page === "twin");
   const [three, switchView] = useState(true);
   const [shift, newShift] = useState(0);
   const [stop, latch] = useState(false);
   const [enabled, run] = useState(false);
-  const [s, update] = useState(() => fresh());
+  const [s, update] = useState(() => fresh(lines[index].settings));
   const [log, setLog] = useState(emptyLog);
   const [ended, end] = useState(false);
   const [released, release] = useState(false);
@@ -226,11 +372,6 @@ export default function App() {
   }, [running, ended, runtime, reason]);
   const [target, setTarget] = useState(100);
   const [id, choose] = useState(0);
-  const [clock, time] = useState(() => new Date());
-  useEffect(() => {
-    const h = setInterval(() => time(new Date()), 1000);
-    return () => clearInterval(h);
-  }, []);
   useEffect(() => {
     if (!running) return;
     let last = performance.now();
@@ -295,78 +436,63 @@ export default function App() {
     { name: "Energy used", value: s.kwh.toFixed(3), unit: "kWh", Icon: Zap },
     { name: "Run time", value: elapsed(s.t), unit: "", Icon: Timer },
   ];
+
+  const live = useRef<Control | null>(null);
+  useLayoutEffect(() => {
+    const canStart = io.permit && !running;
+    live.current = {
+      summary: {
+        status: ended
+          ? status
+          : stop
+            ? "E-stop"
+            : blocked
+              ? "Fault stop"
+              : plc.latched
+                ? "Inhibited"
+                : status,
+        accepted: s.cycles - s.rejected,
+        rejected: s.rejected,
+        energy: s.kwh,
+        rate: running ? rate(s.active) : 0,
+        planned,
+        productive: ideal * (s.cycles - s.rejected),
+        alerts,
+        running,
+        canStart,
+        single: plc.single,
+        ended,
+      },
+      start(group = false) {
+        if (!canStart || (group && plc.single)) return;
+        setLog((l) => ({ ...l, open: false }));
+        release(false);
+        if (plc.single) configure({ ...plc, target: s.cycles + 1 });
+        run(true);
+      },
+      pause() {
+        if (running) run(false);
+      },
+      halt() {
+        if (!ended) {
+          run(false);
+          release(false);
+          latch(true);
+        }
+      },
+    };
+    controllers.current[index] = {
+      summary: live.current.summary,
+      start: (group = false) => live.current?.start(group),
+      pause: () => live.current?.pause(),
+      halt: () => live.current?.halt(),
+    };
+  });
   return (
-    <div className={compact ? "shell compact" : "shell"}>
-      <aside>
-        <h2>
-          <Factory />
-          <span>FactoryMind</span>
-        </h2>
-        <nav aria-label="Workspace">
-          {pages.map(([key, label, Icon], i) => (
-            <div key={key}>
-              {(i === 0 || i === 4) && (
-                <small>{i ? "Engineering" : "Operations"}</small>
-              )}
-              <a
-                href={"#" + key}
-                aria-label={label}
-                aria-current={page === key ? "page" : undefined}
-                title={label}
-              >
-                <Icon />
-                <span>{label}</span>
-              </a>
-            </div>
-          ))}
-        </nav>
-        <div className="brandNote">
-          <Radio />
-          <span>Local simulation</span>
-        </div>
-      </aside>
-      <main data-page={page}>
-        <header className="row">
-          <div className="group">
-            <button
-              aria-label="Toggle sidebar"
-              className="toggleSide"
-              onClick={() => toggle(!compact)}
-            >
-              <PanelLeft />
-            </button>
-            <select
-              className="mobileNav"
-              aria-label="Workspace"
-              value={page}
-              onChange={(e) => (location.hash = e.target.value)}
-            >
-              {pages.map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <span className="crumb">
-              Line 01 <ChevronRight /> Bottling
-            </span>
-          </div>
-          <div className="group">
-            <b>SIMULATION</b>
-            <button
-              aria-label="Fullscreen"
-              onClick={() =>
-                document.fullscreenElement
-                  ? document.exitFullscreen()
-                  : document.documentElement.requestFullscreen()
-              }
-            >
-              <Maximize />
-            </button>
-            <time>{clock.toLocaleTimeString()}</time>
-          </div>
-        </header>
-        <div className="body">
+    <div hidden={!active}>
+      {active && (
+        <>
+          {" "}
           <div className="row heading">
             <div>
               <h1>
@@ -375,7 +501,7 @@ export default function App() {
                   : pages.find(([key]) => key === page)?.[1]}
               </h1>
               <p>
-                Line 01 ·{" "}
+                Line {line} ·{" "}
                 <strong className={running ? "live" : ""}>
                   {blocked && !stop && !ended ? "Fault stop" : status}
                 </strong>
@@ -434,6 +560,73 @@ export default function App() {
               </button>
             </div>
           </div>
+        </>
+      )}
+      <div hidden={page !== "faults"}>
+        <FaultLab
+          line={line}
+          visible={active && page === "faults"}
+          key={"lab" + shift}
+          list={s.failures}
+          run={runtime}
+          planned={planned}
+          running={running}
+          ended={ended}
+          inject={(code, severity, ramp, random) => {
+            if (!running || !runtime) return;
+            update((old) => {
+              const at = old.t * 1000 + old.partial;
+              return {
+                ...old,
+                failures: add(old.failures, {
+                  code,
+                  severity,
+                  ramp,
+                  random,
+                  run: at,
+                  start: planned - runtime + at,
+                }),
+              };
+            });
+          }}
+          repair={(index) => {
+            if (ended) return;
+            if (blocked) {
+              run(false);
+              release(true);
+            }
+            update((old) => ({
+              ...old,
+              failures: old.failures.map((f, i) =>
+                i === index ? { ...f, closed: planned, closedRun: runtime } : f,
+              ),
+            }));
+          }}
+        />
+      </div>
+      <div hidden={page !== "copilot"}>
+        <Copilot
+          line={line}
+          visible={active && page === "copilot"}
+          key={shift}
+          s={s}
+          log={log}
+          status={status}
+        />
+      </div>
+      <div hidden={page !== "connectivity"}>
+        <Telemetry
+          line={line}
+          visible={active && page === "connectivity"}
+          plc={io}
+          shift={shift}
+          s={s}
+          log={log}
+          status={status}
+        />
+      </div>
+      {active && (
+        <>
           {plc.latched && !ended && page !== "plc" && (
             <a href="#plc" className="tripLink">
               <Cpu /> PLC interlock · Review inputs and acknowledge
@@ -441,6 +634,7 @@ export default function App() {
           )}
           {page === "plc" && (
             <PLCPanel
+              line={line}
               s={s}
               io={io}
               p={plc}
@@ -498,51 +692,6 @@ export default function App() {
               />
             </fieldset>
           </div>
-          <div hidden={page !== "faults"}>
-            <FaultLab
-              key={"lab" + shift}
-              list={s.failures}
-              run={runtime}
-              planned={planned}
-              running={running}
-              ended={ended}
-              inject={(code, severity, ramp, random) => {
-                if (!running || !runtime) return;
-                update((old) => {
-                  const at = old.t * 1000 + old.partial;
-                  return {
-                    ...old,
-                    failures: add(old.failures, {
-                      code,
-                      severity,
-                      ramp,
-                      random,
-                      run: at,
-                      start: planned - runtime + at,
-                    }),
-                  };
-                });
-              }}
-              repair={(index) => {
-                if (ended) return;
-                if (blocked) {
-                  run(false);
-                  release(true);
-                }
-                update((old) => ({
-                  ...old,
-                  failures: old.failures.map((f, i) =>
-                    i === index
-                      ? { ...f, closed: planned, closedRun: runtime }
-                      : f,
-                  ),
-                }));
-              }}
-            />
-          </div>
-          <div hidden={page !== "copilot"}>
-            <Copilot key={shift} s={s} log={log} status={status} />
-          </div>
           <div hidden={page !== "maintenance"}>
             <Maintenance
               t={s.t}
@@ -577,9 +726,6 @@ export default function App() {
               </p>
             </article>
           </div>
-          <div hidden={page !== "connectivity"}>
-            <Telemetry plc={io} shift={shift} s={s} log={log} status={status} />
-          </div>
           <div hidden={page !== "analytics"}>
             <Oee
               s={s}
@@ -593,13 +739,13 @@ export default function App() {
             />
             {local && (
               <article className="archive">
-                <History base={base} />
+                <History line={line} base={base} />
               </article>
             )}
           </div>
           <div hidden={!visual}>
             <div className="middle stage">
-              {three ? (
+              {!visual ? null : three ? (
                 <Factory3D
                   visible={visual}
                   alarms={activeFaults.reduce(
@@ -709,7 +855,13 @@ export default function App() {
           </div>
           {visual && (
             <div className={home ? "middle lower" : "lower"}>
-              <Chart events={s.events} history={s.history} t={s.t} id={id} />
+              <Chart
+                line={line}
+                events={s.events}
+                history={s.history}
+                t={s.t}
+                id={id}
+              />
               {home && <Efficiency s={s} log={log} />}{" "}
             </div>
           )}
@@ -719,8 +871,8 @@ export default function App() {
             )}
             Simulated sensor data · No physical equipment connected
           </footer>
-        </div>
-      </main>
+        </>
+      )}
     </div>
   );
 }

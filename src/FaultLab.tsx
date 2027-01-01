@@ -11,6 +11,8 @@ import "./faults.css";
 const seconds = (t: number | null) =>
   t === null ? "—" : (t / 1000).toFixed(2) + " s";
 export default function FaultLab({
+  line,
+  visible,
   list,
   run,
   planned,
@@ -19,6 +21,8 @@ export default function FaultLab({
   inject,
   repair,
 }: {
+  line: string;
+  visible: boolean;
   list: Failure[];
   run: number;
   planned: number;
@@ -51,6 +55,7 @@ export default function FaultLab({
       );
     schedule(run + 15000);
   }, [running, run, due, available, inject, severity, ramp]);
+  if (!visible) return null;
   const total = r.ranked.reduce((n, x) => n + x.ms, 0);
   const history = list
     .flatMap((f, i) => {
@@ -69,7 +74,7 @@ export default function FaultLab({
       ];
       if (r.outages.includes(f))
         items.push({
-          t: f.tripped??f.start + tripAt(f) - f.run,
+          t: f.tripped ?? f.start + tripAt(f) - f.run,
           text: "Trip · " + catalog[f.code][0],
         });
       if (f.closed !== undefined)
@@ -86,7 +91,7 @@ export default function FaultLab({
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = "fault-events-ms.json";
+    a.download = "line-" + line + "-fault-events-ms.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }

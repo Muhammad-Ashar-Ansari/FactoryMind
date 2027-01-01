@@ -123,7 +123,13 @@ function Comparison({
     </>
   );
 }
-export default function History({ base }: { base: string }) {
+export default function History({
+  base,
+  line,
+}: {
+  base: string;
+  line: string;
+}) {
   const [list, options] = useState<Shift[]>([]),
     [a, first] = useState(""),
     [b, second] = useState(""),
@@ -136,7 +142,10 @@ export default function History({ base }: { base: string }) {
     const controller = new AbortController();
     const fetchData = async () => {
       try {
-        const l: Shift[] = await get(base + "/history", controller.signal);
+        const l: Shift[] = await get(
+          base + "/history?line=" + line,
+          controller.signal,
+        );
         const selected = a || l[0]?.session;
         const data = await Promise.all(
           [selected, b]
@@ -156,7 +165,7 @@ export default function History({ base }: { base: string }) {
     };
     void fetchData();
     return () => controller.abort();
-  }, [a, b, refresh, base]);
+  }, [a, b, refresh, base, line]);
   const choices = list.map((s) => (
     <option key={s.session} value={s.session}>
       {new Date(s.last_utc_ms).toLocaleString()} · {s.session.slice(0, 6)}
@@ -165,7 +174,7 @@ export default function History({ base }: { base: string }) {
   return (
     <section id="shift-history" className="review">
       <div className="row">
-        <h2>Shift history</h2>
+        <h2>Shift history · Line {line}</h2>
         <button onClick={() => reload((n) => n + 1)}>Refresh history</button>
       </div>
       {error ? (

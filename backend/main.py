@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 DB = Path(__file__).with_name("factorymind.db")
-app = FastAPI(title="FactoryMind local telemetry", version="10.0",lifespan=lifespan)
+app = FastAPI(title="FactoryMind local telemetry", version="11.0",lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origin_regex=r"http://(localhost|127\.0\.0\.1):51[0-9]{2}",
                    allow_methods=["POST","GET"], allow_headers=["Content-Type"])
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost","127.0.0.1"])
@@ -55,8 +55,11 @@ class PLCImage(BaseModel):
     running: bool
 
 
+LineID = Literal["01","02","03"]
+
 class Packet(BaseModel):
     model_config = ConfigDict(extra="forbid",allow_inf_nan=False)
+    line: LineID = "01"
     session: UUID
     seq: int = Field(ge=1,le=2**31)
     utc_ms: int = Field(ge=0)
@@ -92,6 +95,8 @@ def record(p:Packet):
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
         last=db.execute("SELECT seq,payload FROM snapshots WHERE session=? ORDER BY seq DESC LIMIT 1",(str(p.session),)).fetchone()
+        if last and Packet.model_validate_json(last[1]).line != p.line:
+            raise HTTPException(409,"Session belongs to another line")
         if last and p.seq<=last[0]:
             old=db.execute("SELECT payload FROM snapshots WHERE session=? AND seq=?",(str(p.session),p.seq)).fetchone()
             if old and Packet.model_validate_json(old[0])==p:
@@ -107,15 +112,17 @@ def record(p:Packet):
 
 
 @app.get("/history")
-def history():
+def history(line:LineID|None=None):
     with database() as db:
-        return [dict(session=s,snapshots=n,last_utc_ms=t) for s,n,t in db.execute(
-            """SELECT session,count(*),max(json_extract(payload,'$.utc_ms')) AS t
-               FROM snapshots GROUP BY session ORDER BY t DESC LIMIT 50""")]
+        rows=db.execute("""SELECT session, count(*), max(json_extract(payload,'$.utc_ms')) AS t,
+            coalesce(json_extract(payload,'$.line'),'01') AS machine_line FROM snapshots
+            WHERE (? IS NULL OR coalesce(json_extract(payload,'$.line'),'01')=?)
+            GROUP BY session,machine_line ORDER BY t DESC LIMIT 50""",(line,line))
+        return [dict(session=s,snapshots=n,last_utc_ms=t,line=key) for s,n,t,key in rows]
 
 
 @app.get("/export.csv")
-def export(session:UUID|None=None):
+def export(session:UUID|None=None,line:LineID|None=None):
     def rows():
         out=io.StringIO()
         writer=csv.writer(out)
@@ -123,10 +130,10 @@ def export(session:UUID|None=None):
                         ["source","machine",*Reading.model_fields])
         yield out.getvalue()
         with database() as db:
-            sql="SELECT payload FROM snapshots"
-            if session:
-                sql+=" WHERE session=?"
-            for (data,) in db.execute(sql+" ORDER BY session,seq",(str(session),) if session else ()):
+            sql="""SELECT payload FROM snapshots WHERE (? IS NULL OR session=?)
+                   AND (? IS NULL OR coalesce(json_extract(payload,'$.line'),'01')=?)
+                   ORDER BY session,seq"""
+            for (data,) in db.execute(sql,(str(session) if session else None,str(session),line,line)):
                 packet=Packet.model_validate_json(data).model_dump()
                 readings=packet.pop("readings")
                 out.seek(0)

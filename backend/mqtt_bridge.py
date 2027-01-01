@@ -72,23 +72,27 @@ class Bridge:
             self.skipped += int(not ok)
 
     def mirror(self, p):
-        meta = dict(session=str(p.session), seq=p.seq, utc_ms=p.utc_ms, state=p.state)
+        def publish(topic,data):
+            self.send(f"lines/{p.line}/{topic}",data)
+            if p.line=="01":
+                self.send(topic,data)  # Preserve the original Line 01 subscriptions.
+        meta = dict(line=p.line,session=str(p.session), seq=p.seq, utc_ms=p.utc_ms, state=p.state)
         warnings = list(p.equipment)
         if p.plc is not None:
-            self.send("line/plc", dict(meta, **p.plc.model_dump()))
+            publish("line/plc", dict(meta, **p.plc.model_dump()))
             if p.plc.latched:
                 warnings.append("PLC interlock")
         for i,r in enumerate(p.readings,1):
-            self.send(f"m0{i}/telemetry",dict(meta,**r.model_dump()))
+            publish(f"m0{i}/telemetry",dict(meta,**r.model_dump()))
             if r.temp_c>=50 or r.vibration_mm_s>=2.5:
                 warnings.append(f"M-0{i} outside demo limits")
         if p.state=="E-stop latched":
             warnings.append("Simulation stop")
-        self.send("line/status",meta)
-        self.send("line/production",dict(meta,accepted=p.accepted,rejected=p.rejected,
+        publish("line/status",meta)
+        publish("line/production",dict(meta,accepted=p.accepted,rejected=p.rejected,
                   inspected=p.inspected,energy_kwh=p.energy_kwh))
-        self.send("line/oee",dict(meta,oee_pct=p.oee_pct,run_s=p.run_s,downtime_s=p.downtime_s))
-        self.send("alerts",dict(meta,active=warnings))
+        publish("line/oee",dict(meta,oee_pct=p.oee_pct,run_s=p.run_s,downtime_s=p.downtime_s))
+        publish("alerts",dict(meta,active=warnings))
 
     def status(self):
         with self.lock:

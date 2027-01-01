@@ -6,6 +6,8 @@ import { sample, stations, totals, type State } from "./simulation";
 import { metrics, type Log } from "./effectiveness";
 
 type Input = {
+  line: string;
+  visible: boolean;
   plc: ReturnType<typeof scan>;
   s: State;
   log: Log;
@@ -13,7 +15,7 @@ type Input = {
   shift: number;
 };
 function snapshot(
-  { s, log, status, plc }: Input,
+  { s, log, status, plc, line }: Input,
   session: string,
   seq: number,
 ) {
@@ -21,6 +23,7 @@ function snapshot(
     m = metrics(s, log);
   return {
     session,
+    line,
     plc,
     seq,
     utc_ms: Date.now(),
@@ -158,7 +161,7 @@ export default function Telemetry(input: Input) {
         }
         queue.push(snapshot(state, session, ++seq));
       }
-      void flush();
+      if (queue.length || state.visible) void flush();
     };
     capture();
     const timer = setInterval(capture, 1000);
@@ -176,10 +179,11 @@ export default function Telemetry(input: Input) {
       clearInterval(event);
     };
   }, []);
+  if (!input.visible) return null;
   return (
     <article className="quality">
       <div className="row">
-        <h2>Local telemetry</h2>
+        <h2>Local telemetry · Line {input.line}</h2>
         <strong>{info.status}</strong>
       </div>
       {local && <BrokerPanel />}
@@ -196,7 +200,8 @@ export default function Telemetry(input: Input) {
                 Shift CSV
               </a>
             )}
-            <a href={base + "/export.csv"}>All shifts CSV</a>
+            <a href={base + "/export.csv"}>Factory CSV</a>
+            <a href={base + "/export.csv?line=" + input.line}>Line CSV</a>
             <a href="#analytics">Shift history</a>
           </div>
           <small>

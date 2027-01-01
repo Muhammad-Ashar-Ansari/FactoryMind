@@ -1,0 +1,75 @@
+.fleetGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.fleetGrid article {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fleet .row,
+.fleet .group {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fleetGrid h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fleetGrid h2 svg {
+  color: #68e2cc;
+}
+.fleetGrid meter {
+  width: 100%;
+  height: 10px;
+  accent-color: #57dec6;
+}
+.fleetGrid meter::-webkit-meter-optimum-value {
+  background: #57dec6;
+}
+.fleetGrid .fleetNote {
+  border-top: 1px solid #33465f;
+  padding: 14px 0;
+  margin-top: auto;
+}
+.fleetGrid [data-hold="true"] {
+  color: #ffc98b;
+  background: #453122;
+}
+.shell .linePick {
+  max-width: 130px;
+  font-size: 14px;
+  padding: 7px 10px;
+}
+.shell .plantLink {
+  padding: 5px;
+  color: #8ae8d7;
+}
+.shell .headTools {
+  gap: 7px;
+}
+@media (max-width: 760px) {
+  .shell header .plantLink,
+  .shell header time,
+  .shell header b {
+    display: none;
+  }
+  .shell .linePick {
+    font-size: 12px;
+    padding: 8px 5px;
+  }
+  .shell .mobileNav {
+    max-width: 145px;
+  }
+  .shell header .group {
+    gap: 5px;
+  }
+}
+@media (max-width: 365px) {
+  .shell header button[aria-label="Fullscreen"] {
+    display: none;
+  }
+}

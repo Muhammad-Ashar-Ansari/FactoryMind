@@ -30,7 +30,7 @@ export default function Line({
         <a className="openTwin" href="#twin">
           Open digital twin <ArrowUpRight />
         </a>
-        <small>01 / Indexed conveyor</small>
+        <small>Indexed conveyor</small>
       </div>
       <svg
         className="belt"
