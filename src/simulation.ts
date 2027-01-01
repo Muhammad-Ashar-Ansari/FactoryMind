@@ -1,3 +1,4 @@
+import { tripAt, type Failure } from "./reliability.ts";
 export const stations = [
   "Conveyor drive",
   "Filling station",
@@ -45,6 +46,7 @@ export function check(q: Result) {
 export function fresh(active = standard) {
   return {
     events: [] as Incident[],
+    failures: [] as Failure[],
     t: 0,
     partial: 0,
     cycles: 0,
@@ -63,7 +65,12 @@ export function fresh(active = standard) {
 export type State = ReturnType<typeof fresh>;
 export function request(s: State, p: Settings) {
   if (s.t === 0 && s.partial === 0)
-    return { ...fresh(p), events: s.events, faults: s.faults };
+    return {
+      ...fresh(p),
+      failures: s.failures,
+      events: s.events,
+      faults: s.faults,
+    };
   return { ...s, request: p };
 }
 // Map actual milliseconds to the shared animation landmarks (dwell, dispense, index).
@@ -83,7 +90,7 @@ export function position(s: State) {
               125000)
   );
 }
-export function advance(s: State, delta: number) {
+export function advance(s: State, delta: number,lost=0) {
   let {
     faults,
     current,
@@ -98,6 +105,9 @@ export function advance(s: State, delta: number) {
     cycles,
     history,
   } = s;
+  for (const f of s.failures)
+    if (f.closed === undefined)
+      delta = Math.min(delta, tripAt(f) - (1000 * t + partial));
   while (delta > 0) {
     const duration = period(active);
     const dt = Math.min(delta, 1000 - partial, duration - ms);
@@ -129,6 +139,7 @@ export function advance(s: State, delta: number) {
   }
   return {
     ...s,
+    failures:s.failures.map(f=>f.closed===undefined && f.ramp && f.tripped===undefined && tripAt(f)<=t*1000+partial?{...f,tripped:tripAt(f)+lost}:f),
     faults,
     current,
     previous,

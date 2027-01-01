@@ -1,3 +1,5 @@
+import FaultLab from "./FaultLab";
+import { trip, add, catalog } from "./reliability";
 import Copilot from "./Copilot";
 import Maintenance from "./Maintenance";
 import Telemetry from "./Telemetry";
@@ -135,17 +137,31 @@ export default function App() {
   const [three, switchView] = useState(false);
   const [shift, newShift] = useState(0);
   const [stop, latch] = useState(false);
-  const [running, run] = useState(false);
+  const [enabled, run] = useState(false);
   const [s, update] = useState(() => fresh());
   const [log, setLog] = useState(emptyLog);
   const [ended, end] = useState(false);
   const [released, release] = useState(false);
+  const runtime = s.t * 1000 + s.partial;
+  const blocked = !!trip(s.failures, runtime);
+  const running = enabled && !blocked;
+  const activeFaults = s.failures.filter((f) => f.closed === undefined);
+  const planned =
+    runtime + Object.values(log.totals).reduce((a, b) => a + b, 0);
+  useEffect(() => {
+    if (blocked) {
+      run(false);
+      release(true);
+    }
+  }, [blocked]);
   const reason = stop
     ? "E-stop"
-    : released
-      ? "Awaiting restart"
-      : "Operator pause";
-  const runtime = s.t * 1000 + s.partial;
+    : blocked
+      ? "Equipment fault"
+      : released
+        ? "Awaiting restart"
+        : "Operator pause";
+
   useEffect(() => {
     if (running || ended || !runtime) return;
     let last = performance.now();
@@ -171,10 +187,10 @@ export default function App() {
       const now = performance.now();
       const delta = Math.min(100, now - last);
       last = now;
-      update((old) => advance(old, delta));
+      update((old) => advance(old, delta,Object.values(log.totals).reduce((a,b)=>a+b,0)));
     }, 33);
     return () => clearInterval(h);
-  }, [running]);
+  }, [running,log.totals]);
   const phase = position(s);
   const capProgress = matchMedia("(prefers-reduced-motion: reduce)").matches
     ? 0
@@ -199,6 +215,7 @@ export default function App() {
       sample(s.t, i, s.events).temp >= 50 ||
       sample(s.t, i, s.events).vibration >= 2.5,
   );
+  alerts.push(...activeFaults.map((f) => catalog[f.code][0]));
   if (stop) alerts.unshift("Simulation stop");
   const cards = [
     {
@@ -234,6 +251,10 @@ export default function App() {
           <a href="#alerts">
             <TriangleAlert />
             <span>Alerts</span>
+          </a>
+          <a href="#faults" aria-label="Fault injection">
+            <TriangleAlert />
+            <span>Fault injection</span>
           </a>
           <a href="#copilot" aria-label="AI copilot">
             <BrainCircuit />
@@ -273,7 +294,9 @@ export default function App() {
               <h1>Line overview</h1>
               <p>
                 Filling &amp; packaging ·{" "}
-                <strong className={running ? "live" : ""}>{status}</strong>
+                <strong className={running ? "live" : ""}>
+                  {blocked && !stop && !ended ? "Fault stop" : status}
+                </strong>
               </p>
             </div>
             <div className="group">
@@ -305,7 +328,7 @@ export default function App() {
                 <RotateCcw /> Reset
               </button>
               <button
-                disabled={stop || ended}
+                disabled={stop || ended || blocked}
                 className="primary"
                 onClick={() => {
                   setLog((l) => ({ ...l, open: false }));
@@ -350,6 +373,46 @@ export default function App() {
               }
             />
           </fieldset>
+          <FaultLab
+            key={"lab" + shift}
+            list={s.failures}
+            run={runtime}
+            planned={planned}
+            running={running}
+            ended={ended}
+            inject={(code, severity, ramp, random) => {
+              if (!running || !runtime) return;
+              update((old) => {
+                const at = old.t * 1000 + old.partial;
+                return {
+                  ...old,
+                  failures: add(old.failures, {
+                    code,
+                    severity,
+                    ramp,
+                    random,
+                    run: at,
+                    start: planned - runtime + at,
+                  }),
+                };
+              });
+            }}
+            repair={(index) => {
+              if (ended) return;
+              if (blocked) {
+                run(false);
+                release(true);
+              }
+              update((old) => ({
+                ...old,
+                failures: old.failures.map((f, i) =>
+                  i === index
+                    ? { ...f, closed: planned, closedRun: runtime }
+                    : f,
+                ),
+              }));
+            }}
+          />
           <Copilot key={shift} s={s} log={log} status={status} />
           <Maintenance
             t={s.t}
@@ -372,6 +435,12 @@ export default function App() {
           <div className="middle">
             {three ? (
               <Factory3D
+                alarms={activeFaults.reduce(
+                  (mask, f) =>
+                    mask |
+                    (catalog[f.code][2] === 4 ? 15 : 1 << catalog[f.code][2]),
+                  0,
+                )}
                 previous={s.previous}
                 running={running}
                 qc={s.current}

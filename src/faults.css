@@ -1,0 +1,30 @@
+#faults .row,
+#faults .group {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#faults .group,
+#faults details {
+  margin: 14px 0;
+}
+#faults select {
+  max-width: 100%;
+}
+#faults summary {
+  cursor: pointer;
+  color: #60dfca;
+}
+#faults .incident {
+  padding: 12px;
+  background: #0b1627;
+  border-left: 3px solid #ffc16e;
+  margin: 12px 0;
+}
+#faults .incident strong,
+#faults [role="alert"] {
+  color: #ffd18c;
+}
+#faults details {
+  max-height: 245px;
+  overflow: auto;
+}

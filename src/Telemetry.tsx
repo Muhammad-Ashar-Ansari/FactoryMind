@@ -1,3 +1,4 @@
+import { reading, catalog, tripAt } from "./reliability";
 import History from "./History";
 import { useEffect, useRef, useState } from "react";
 import { sample, stations, totals, type State } from "./simulation";
@@ -28,6 +29,16 @@ function snapshot({ s, log, status }: Input, session: string, seq: number) {
     speed_pct: s.active.speed,
     fill_ms: s.active.fill,
     cap_ms: s.active.cap,
+    equipment: s.failures
+      .filter((f) => f.closed === undefined)
+      .map(
+        (f) =>
+          (tripAt(f) <= m.run ? "Trip" : "Advisory") +
+          " · " +
+          catalog[f.code][0] +
+          " · " +
+          reading(f, m.run),
+      ),
     readings: stations.map((_, i) => {
       const r = sample(s.t, i, s.events),
         factor = i === 0 ? s.active.speed / 100 : 1;
@@ -122,6 +133,10 @@ export default function Telemetry(input: Input) {
       }
       const key =
         state.status +
+        ":" +
+        state.s.failures
+          .map((f) => (f.closed === undefined ? f.code : "x"))
+          .join(",") +
         ":" +
         Math.floor(state.s.t + metrics(state.s, state.log).lost / 1000);
       if (state.status !== "Ready" && stamp !== key) {

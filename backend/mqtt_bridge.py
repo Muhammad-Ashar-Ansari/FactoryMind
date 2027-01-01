@@ -73,7 +73,7 @@ class Bridge:
 
     def mirror(self, p):
         meta = dict(session=str(p.session), seq=p.seq, utc_ms=p.utc_ms, state=p.state)
-        warnings = []
+        warnings = list(p.equipment)
         for i,r in enumerate(p.readings,1):
             self.send(f"m0{i}/telemetry",dict(meta,**r.model_dump()))
             if r.temp_c>=50 or r.vibration_mm_s>=2.5:

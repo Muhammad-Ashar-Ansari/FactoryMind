@@ -194,6 +194,9 @@ function scene(host: HTMLDivElement, select: (n: number) => void) {
   part(4, 1.2, -0.68, 0.52, 0.31, 0.35, navy);
   const gate = part(4, 1.28, -0.28, 0.37, 0.27, 0.08, 0xff9950);
   const lamp = part(4, 1.44, -0.68, 0.21, 0.12, 0.21, 0xff7755, round);
+  const beacons = [-4, -1, 2, 4.8].map((x) =>
+    part(x, 3.4, 0, 0.35, 0.23, 0.35, 0xff354d, round),
+  );
   function frame(
     qc: Result,
     upcoming: Result,
@@ -202,7 +205,9 @@ function scene(host: HTMLDivElement, select: (n: number) => void) {
     phase: number,
     id: number,
     running: boolean,
+    alarms: number,
   ) {
+    beacons.forEach((b, i) => (b.visible = !!(alarms & (1 << i))));
     const u = phase % 1,
       travel = (1 - Math.cos(Math.PI * Math.max(0, 2 * u - 1))) / 2;
     const fill = Math.min(1, Math.max(0, (u - 0.08) / 0.32));
@@ -216,7 +221,9 @@ function scene(host: HTMLDivElement, select: (n: number) => void) {
     );
     shop.frame(phase, (u >= 0.75 ? qc : previous) === "Pass" && phase >= 0.75);
     shop.tags.forEach((tag, i) =>
-      tag.material.color.setHex(id === i ? 0x51ffda : 0xffffff),
+      tag.material.color.setHex(
+        alarms & (1 << i) ? 0xff4455 : id === i ? 0x51ffda : 0xffffff,
+      ),
     );
     highlight.position.x = [-4, -1, 2][id];
     heads.forEach(
@@ -327,6 +334,7 @@ export default function Factory({
   id,
   choose,
   running,
+  alarms,
 }: {
   qc: Result;
   upcoming: Result;
@@ -336,6 +344,7 @@ export default function Factory({
   id: number;
   choose: (n: number) => void;
   running: boolean;
+  alarms: number;
 }) {
   const host = useRef<HTMLDivElement>(null),
     view = useRef<ReturnType<typeof scene> | null>(null);
@@ -365,8 +374,9 @@ export default function Factory({
       phase,
       id,
       running,
+      alarms,
     );
-  }, [qc, upcoming, previous, capProgress, phase, id, running]);
+  }, [qc, upcoming, previous, capProgress, phase, id, running, alarms]);
   return (
     <article id="machines">
       <div className="row presets">

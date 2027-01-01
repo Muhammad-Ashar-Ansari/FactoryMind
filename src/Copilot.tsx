@@ -79,7 +79,7 @@ export default function Copilot({
         <p>
           {topic
             ? report.detail[topic]
-            : "I can explain the seven topics above. I cannot operate equipment or answer general questions."}
+            : "I can explain the eight topics above. I cannot operate equipment or answer general questions."}
         </p>
         {report.planned > 0 &&
           (topic === "Shift summary" || topic === "OEE losses") && (

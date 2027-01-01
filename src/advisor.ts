@@ -1,9 +1,12 @@
+import { reliability } from "./reliability";
 import { metrics, ideal, type Log } from "./effectiveness";
 import { stations, sample, rate, type State } from "./simulation";
 import { forecast } from "./forecast";
 
 // Small multinomial Naive Bayes router. Its only job is to pick an analysis.
 const examples = {
+  Reliability:
+    "diagnostics reliability mtbf mttr jam overload causes cause failures failure malfunction power pneumatic pressure robot communication injection",
   "Shift summary":
     "summary report summarize shift overview status production output briefing handover produced bottles",
   "OEE losses":
@@ -69,7 +72,19 @@ export function analyze(s: State, log: Log, status: string) {
     " accepted · " +
     s.rejected +
     " rejected";
+  const rel = reliability(s.failures, m.run, m.planned);
   const detail: Record<Topic, string> = {
+    Reliability:
+      rel.summary +
+      "\n" +
+      rel.outages.length +
+      " trips · MTBF " +
+      (rel.mtbf === null ? "—" : sec(rel.mtbf)) +
+      " · MTTR " +
+      (rel.mttr === null ? "—" : sec(rel.mttr)) +
+      (rel.ranked.length
+        ? " · Longest fault downtime — " + rel.ranked[0].name
+        : ""),
     "Shift summary":
       headline +
       " · OEE " +
@@ -178,5 +193,9 @@ export function analyze(s: State, log: Log, status: string) {
         : "Waiting for accepted output.") +
       " No tariff configured.",
   };
+  if (rel.active.length) {
+    detail["Machine health"] += "\nAuxiliary channels · " + rel.summary;
+    detail["Shift summary"] += "\n" + rel.summary;
+  }
   return { headline, detail, losses, planned: m.planned };
 }

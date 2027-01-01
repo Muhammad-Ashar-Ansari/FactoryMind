@@ -1,9 +1,15 @@
 import { period, type State } from "./simulation";
 export const ideal = period({ speed: 150, fill: 400, cap: 500 });
-export type Reason = "Operator pause" | "E-stop" | "Awaiting restart";
+export type Reason =
+  "Equipment fault" | "Operator pause" | "E-stop" | "Awaiting restart";
 export function emptyLog() {
   return {
-    totals: { "Operator pause": 0, "E-stop": 0, "Awaiting restart": 0 },
+    totals: {
+      "Equipment fault": 0,
+      "Operator pause": 0,
+      "E-stop": 0,
+      "Awaiting restart": 0,
+    },
     events: [] as { start: number; reason: Reason; duration: number }[],
     count: 0,
     open: false,
