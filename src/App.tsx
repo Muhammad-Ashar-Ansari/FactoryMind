@@ -27,7 +27,8 @@ import Quality from "./Quality";
 import { totals } from "./simulation";
 import Production from "./Production";
 import { request, position, rate, fresh } from "./simulation";
-import Factory3D from "./Factory";
+import { lazy, Suspense, useCallback } from "react";
+import { Search, X } from "lucide-react";
 import Line from "./Line";
 import { memo, useState, useEffect } from "react";
 import {
@@ -48,6 +49,16 @@ import {
 import { stations, sample, elapsed } from "./simulation";
 import "./dashboard.css";
 import "./workspace.css";
+import "./finish.css";
+const Factory3D = lazy(() =>
+  import("./Factory").catch(() => ({
+    default: () => (
+      <article role="alert">
+        3D could not load. Select 2D view or reload to retry.
+      </article>
+    ),
+  })),
+);
 const pages = [
   ["factory", "Factory", Factory],
   ["overview", "Overview", LayoutDashboard],
@@ -169,6 +180,126 @@ function Trend({
   );
 }
 const Chart = memo(Trend);
+function Jump() {
+  const modal = useRef<HTMLDialogElement>(null);
+  const [query, search] = useState("");
+  const [cursor, move] = useState(0);
+  const hints = [
+    "All lines · loss analysis and reports",
+    "Live status and trends",
+    "3D camera and machines",
+    "Speed, targets and quality",
+    "OEE, downtime and history",
+    "Inputs and interlocks",
+    "Health and forecasts",
+    "Inject and repair faults",
+    "Ask about this shift",
+    "Telemetry and MQTT",
+  ];
+  const matches = pages
+    .map(([key, label, Icon], i) => ({ key, label, Icon, hint: hints[i] }))
+    .filter((x) =>
+      (x.label + " " + x.hint)
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+    );
+  function show() {
+    search("");
+    move(0);
+    modal.current?.showModal();
+    modal.current?.querySelector("input")?.focus();
+  }
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "k" &&
+        !document.querySelector("dialog[open]")
+      ) {
+        e.preventDefault();
+        show();
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  return (
+    <>
+      <button
+        className="jump"
+        aria-label="Find workspace"
+        title="Find workspace (Ctrl K)"
+        onClick={show}
+      >
+        <Search />
+        <span>Find workspace</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <dialog
+        className="jumpBox"
+        aria-label="Find workspace"
+        ref={modal}
+        onClick={(e) => {
+          if (e.target === modal.current) modal.current.close();
+        }}
+      >
+        <div className="row">
+          <input
+            aria-label="Search workspaces"
+            placeholder="Search pages, OEE, MQTT…"
+            value={query}
+            onChange={(e) => {
+              search(e.target.value);
+              move(0);
+            }}
+            onKeyDown={(e) => {
+              if (!matches.length) return;
+              if (e.key === "Enter") {
+                e.preventDefault();
+                location.hash = matches[cursor].key;
+                modal.current?.close();
+              }
+              if (["ArrowDown", "ArrowUp"].includes(e.key)) {
+                e.preventDefault();
+                const n =
+                  (cursor + (e.key === "ArrowDown" ? 1 : -1) + matches.length) %
+                  matches.length;
+                move(n);
+                modal.current
+                  ?.querySelectorAll("a")
+                  .item(n)
+                  ?.scrollIntoView({ block: "nearest" });
+              }
+            }}
+          />
+          <button
+            aria-label="Close search"
+            onClick={() => modal.current?.close()}
+          >
+            <X />
+          </button>
+        </div>
+        {matches.length === 0 && (
+          <p>No matching pages. Try “quality” or “fault”.</p>
+        )}
+        {matches.map(({ key, label, Icon, hint }, i) => (
+          <a
+            href={"#" + key}
+            key={key}
+            data-selected={i === cursor}
+            onClick={() => modal.current?.close()}
+          >
+            <Icon />
+            <span>
+              {label}
+              <small>{hint}</small>
+            </span>
+          </a>
+        ))}
+      </dialog>
+    </>
+  );
+}
 export default function App() {
   const [compact, toggle] = useState(
     () => matchMedia("(min-width:761px) and (max-height:720px)").matches,
@@ -191,6 +322,9 @@ export default function App() {
 
   const [selected, chooseLine] = useState(0);
   const latest = useRef<Control[]>([]);
+  const register = useCallback((index: number, control: Control) => {
+    latest.current[index] = control;
+  }, []);
   const [units, publish] = useState<Control[]>([]);
   useEffect(() => {
     const refresh = () => publish(latest.current.slice());
@@ -230,7 +364,7 @@ export default function App() {
         </nav>
         <div className="brandNote">
           <Radio />
-          <span>Local simulation</span>
+          <span>{local ? "Local simulation" : "Standalone demo"}</span>
         </div>
       </aside>
       <main data-page={page}>
@@ -271,12 +405,18 @@ export default function App() {
                 </option>
               ))}
             </select>
-            <a className="plantLink" href="#factory" title="Factory status">
+            <a
+              data-alert={units.some((u) => u.summary.alerts.length > 0)}
+              className="plantLink"
+              href="#factory"
+              title="Factory status"
+            >
               {units.filter((u) => u.summary.running).length}/3 running ·{" "}
               {units.reduce((n, u) => n + u.summary.alerts.length, 0)} alerts
             </a>
           </div>
           <div className="group">
+            <Jump />
             <b>SIMULATION</b>
             <button
               aria-label="Fullscreen"
@@ -296,12 +436,12 @@ export default function App() {
             <FleetPanel units={units} open={open} />
           )}
           {lines.map((l, i) => (
-            <Engine
+            <StableEngine
               key={l.id}
               index={i}
               page={page}
               active={page !== "factory" && i === selected}
-              controllers={latest}
+              controllers={register}
             />
           ))}
         </div>
@@ -309,6 +449,7 @@ export default function App() {
     </div>
   );
 }
+const StableEngine = memo(Engine);
 function Engine({
   index,
   page,
@@ -318,12 +459,13 @@ function Engine({
   index: number;
   page: string;
   active: boolean;
-  controllers: { current: Control[] };
+  controllers: (index: number, control: Control) => void;
 }) {
   const line = lines[index].id;
   const home = page === "overview",
     visual = active && (home || page === "twin");
   const [three, switchView] = useState(true);
+  const resetDialog = useRef<HTMLDialogElement>(null);
   const [shift, newShift] = useState(0);
   const [stop, latch] = useState(false);
   const [enabled, run] = useState(false);
@@ -337,18 +479,14 @@ function Engine({
   const io = scan(s, plc, enabled, stop, ended);
   const running = io.running;
   const finished = plc.single && enabled && s.cycles >= plc.target;
-  useEffect(() => {
-    if (finished) run(false);
-  }, [finished]);
+  if (finished) run(false);
   const activeFaults = s.failures.filter((f) => f.closed === undefined);
   const planned =
     runtime + Object.values(log.totals).reduce((a, b) => a + b, 0);
-  useEffect(() => {
-    if (blocked) {
-      run(false);
-      release(true);
-    }
-  }, [blocked]);
+  if (blocked && enabled) {
+    run(false);
+    release(true);
+  }
   const reason = stop
     ? "E-stop"
     : blocked
@@ -451,12 +589,15 @@ function Engine({
               : plc.latched
                 ? "Inhibited"
                 : status,
+        step: io.step,
         accepted: s.cycles - s.rejected,
         rejected: s.rejected,
         energy: s.kwh,
         rate: running ? rate(s.active) : 0,
         planned,
-        runtime, partialCycle: s.ms, idealCycle: ideal,
+        runtime,
+        partialCycle: s.ms,
+        idealCycle: ideal,
         productive: ideal * (s.cycles - s.rejected),
         alerts,
         running,
@@ -482,12 +623,12 @@ function Engine({
         }
       },
     };
-    controllers.current[index] = {
+    controllers(index, {
       summary: live.current.summary,
       start: (group = false) => live.current?.start(group),
       pause: () => live.current?.pause(),
       halt: () => live.current?.halt(),
-    };
+    });
   });
   return (
     <div hidden={!active}>
@@ -503,8 +644,23 @@ function Engine({
               </h1>
               <p>
                 Line {line} ·{" "}
-                <strong className={running ? "live" : ""}>
-                  {blocked && !stop && !ended ? "Fault stop" : status}
+                <strong
+                  role="status"
+                  className={
+                    running
+                      ? "live"
+                      : stop || blocked || plc.latched
+                        ? "inhibited"
+                        : ""
+                  }
+                >
+                  {ended || stop
+                    ? status
+                    : blocked
+                      ? "Fault stop"
+                      : plc.latched
+                        ? "Inhibited"
+                        : status}
                 </strong>
               </p>
             </div>
@@ -526,19 +682,36 @@ function Engine({
                   {three ? "2D view" : "3D view"}
                 </button>
               )}
-              <button
-                onClick={() => {
-                  run(false);
-                  setLog(emptyLog());
-                  configure((p) => ({ ...p, single: false, target: 0 }));
-                  newShift((n) => n + 1);
-                  end(false);
-                  release(false);
-                  update((old) => fresh(old.request));
-                }}
-              >
+              <button onClick={() => resetDialog.current?.showModal()}>
                 <RotateCcw /> Reset
               </button>
+              <dialog ref={resetDialog} aria-labelledby={"reset" + line}>
+                <h2 id={"reset" + line}>Reset Line {line}?</h2>
+                <p>
+                  This clears this line’s counters, fault history and current
+                  shift. Saved telemetry and other lines stay unchanged.
+                </p>
+                <div className="group">
+                  <button onClick={() => resetDialog.current?.close()}>
+                    Cancel
+                  </button>
+                  <button
+                    className="estop"
+                    onClick={() => {
+                      resetDialog.current?.close();
+                      run(false);
+                      setLog(emptyLog());
+                      configure((p) => ({ ...p, single: false, target: 0 }));
+                      newShift((n) => n + 1);
+                      end(false);
+                      release(false);
+                      update((old) => fresh(old.request));
+                    }}
+                  >
+                    Reset shift
+                  </button>
+                </div>
+              </dialog>
               <button
                 disabled={!io.permit}
                 className="primary"
@@ -550,14 +723,16 @@ function Engine({
                   run(!running);
                 }}
               >
-                {running ? <Pause /> : <Play />}
-                {running
-                  ? "Pause"
-                  : plc.single
-                    ? "Run cycle"
-                    : s.t || s.partial
-                      ? "Resume"
-                      : "Start line"}
+                {!ended && (running ? <Pause /> : <Play />)}
+                {ended
+                  ? "Closed"
+                  : running
+                    ? "Pause"
+                    : plc.single
+                      ? "Run cycle"
+                      : s.t || s.partial
+                        ? "Resume"
+                        : "Start line"}
               </button>
             </div>
           </div>
@@ -747,27 +922,37 @@ function Engine({
           <div hidden={!visual}>
             <div className="middle stage">
               {!visual ? null : three ? (
-                <Factory3D
-                  visible={visual}
-                  alarms={activeFaults.reduce(
-                    (mask, f) =>
-                      mask |
-                      (catalog[f.code][2] === 4 ? 15 : 1 << catalog[f.code][2]),
-                    0,
-                  )}
-                  previous={s.previous}
-                  running={running}
-                  qc={s.current}
-                  upcoming={s.faults[0] ?? "Pass"}
-                  capProgress={capProgress}
-                  phase={
-                    matchMedia("(prefers-reduced-motion: reduce)").matches
-                      ? Math.floor(phase)
-                      : phase
+                <Suspense
+                  fallback={
+                    <article role="status">
+                      Loading the 3D bottling bay…
+                    </article>
                   }
-                  id={id}
-                  choose={choose}
-                />
+                >
+                  <Factory3D
+                    visible={visual}
+                    alarms={activeFaults.reduce(
+                      (mask, f) =>
+                        mask |
+                        (catalog[f.code][2] === 4
+                          ? 15
+                          : 1 << catalog[f.code][2]),
+                      0,
+                    )}
+                    previous={s.previous}
+                    running={running}
+                    qc={s.current}
+                    upcoming={s.faults[0] ?? "Pass"}
+                    capProgress={capProgress}
+                    phase={
+                      matchMedia("(prefers-reduced-motion: reduce)").matches
+                        ? Math.floor(phase)
+                        : phase
+                    }
+                    id={id}
+                    choose={choose}
+                  />
+                </Suspense>
               ) : (
                 <Line
                   qc={s.current}

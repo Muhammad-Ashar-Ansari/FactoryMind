@@ -46,14 +46,17 @@ export default function FaultLab({
     .filter((i) => !r.active.some((f) => f.code === i));
   useEffect(() => {
     if (!running || due === null || run < due) return;
-    if (available.length)
-      inject(
-        available[Math.floor(Math.random() * available.length)],
-        severity,
-        ramp,
-        true,
-      );
-    schedule(run + 15000);
+    const timer = window.setTimeout(() => {
+      if (available.length)
+        inject(
+          available[Math.floor(Math.random() * available.length)],
+          severity,
+          ramp,
+          true,
+        );
+      schedule(run + 15000);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [running, run, due, available, inject, severity, ramp]);
   if (!visible) return null;
   const total = r.ranked.reduce((n, x) => n + x.ms, 0);

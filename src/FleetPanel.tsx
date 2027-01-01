@@ -1,5 +1,12 @@
 import Insights from "./Insights";
-import { ArrowUpRight, Factory } from "lucide-react";
+import {
+  Package,
+  Gauge,
+  Zap,
+  ChartPie,
+  ArrowUpRight,
+  Factory,
+} from "lucide-react";
 import { lines, combine, percent, type Summary } from "./fleet";
 import "./fleet.css";
 export type Control = {
@@ -58,17 +65,27 @@ export default function FleetPanel({
           ["Output rate", f.rate.toFixed(1) + " / min"],
           ["Energy", f.energy.toFixed(3) + " kWh"],
           ["Weighted OEE", f.oee],
-        ].map(([k, v]) => (
-          <article key={k}>
-            <p>{k}</p>
-            <div className="reading">{v}</div>
-          </article>
-        ))}
+        ].map(([k, v], i) => {
+          const Icon = [Package, Gauge, Zap, ChartPie][i];
+          return (
+            <article key={k}>
+              <div className="row">
+                {k}
+                <Icon />
+              </div>
+              <div className="reading">{v}</div>
+            </article>
+          );
+        })}
       </div>
       <Insights rows={rows} />
       <div className="fleetGrid">
         {rows.map((r, i) => (
-          <article key={i}>
+          <article
+            key={i}
+            data-running={r.running}
+            data-alert={!!r.alerts.length}
+          >
             <div className="row">
               <h2>
                 <Factory /> Line {lines[i].id}
@@ -76,10 +93,26 @@ export default function FleetPanel({
               <b data-hold={r.alerts.length > 0}>{r.status}</b>
             </div>
             <p>
-              {lines[i].name} setup · {r.single ? "Single cycle" : "Auto"}
+              {lines[i].name} preset at start ·{" "}
+              {r.single ? "Single cycle" : "Auto"}
             </p>
             <div className="reading">
               {r.rate.toFixed(1)} <small>bottles/min</small>
+            </div>
+            <div className="sequence" aria-label="PLC sequence">
+              {["Approach", "Fill", "Return", "Index"].map((label, j) => (
+                <span
+                  key={label}
+                  data-current={
+                    r.running &&
+                    (j === 2
+                      ? ["Return", "Wait for cap"].includes(r.step)
+                      : label === r.step)
+                  }
+                >
+                  {j === 2 && r.step === "Wait for cap" ? "Wait" : label}
+                </span>
+              ))}
             </div>
             <meter
               aria-label={"Line " + lines[i].id + " rate"}
@@ -102,7 +135,7 @@ export default function FleetPanel({
               {r.alerts.join(" · ") || "No active alerts"}
             </p>
             <div className="group">
-              <button onClick={() => open(i)}>
+              <button className="openLine" onClick={() => open(i)}>
                 Open line <ArrowUpRight />
               </button>
               <button

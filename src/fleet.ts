@@ -8,6 +8,7 @@ export const lines = [
   { id: "03", name: "Slow", settings: { speed: 60, fill: 1200, cap: 1000 } },
 ];
 export type Summary = {
+  step: string;
   status: string;
   accepted: number;
   rejected: number;

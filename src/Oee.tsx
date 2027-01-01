@@ -48,8 +48,9 @@ export default function Oee({
       </div>
       <details>
         <summary>
-          Downtime {sec(m.lost)} · {log.count} intervals · {s.cycles} complete
-          cycles
+          Downtime {sec(m.lost)} · {log.count}{" "}
+          {log.count === 1 ? "interval" : "intervals"} · {s.cycles} complete{" "}
+          {s.cycles === 1 ? "cycle" : "cycles"}
         </summary>
         <p>
           Planned {sec(m.planned)} · Running {sec(m.run)} · Accepted {m.good} of{" "}

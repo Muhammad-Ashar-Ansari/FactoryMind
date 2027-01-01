@@ -12,7 +12,7 @@ export default function Quality({
       <div className="row">
         <h2>Quality inspection</h2>
         <span>
-          Accepted <strong>{good}</strong>　Rejected <b>{rejected}</b>　Yield{" "}
+          Accepted <strong>{good}</strong> · Rejected <b>{rejected}</b> · Yield{" "}
           <strong>
             {inspected ? ((100 * good) / inspected).toFixed(1) + "%" : "—"}
           </strong>

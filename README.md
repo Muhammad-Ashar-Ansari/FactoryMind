@@ -12,7 +12,7 @@ The project aims to provide an interactive virtual manufacturing
 environment where users can monitor equipment, introduce machinery
 faults and investigate maintenance decisions.
 
-> Development status: Phase 13 — Standalone demo ready for deployment
+> Development status: Phase 15 — Dashboard refinement and system validation
 
 ---
 
@@ -66,6 +66,8 @@ Quality Inspection → Packaging → Storage
 - 11 · Three independently controlled lines
 - 12 · Factory loss analysis and recovery scenarios
 - 13 · Shift reports and standalone demo build
+- 14 · Workspace search, guided controls and on-demand 3D
+- 15 · [Regression testing and verification guide](docs/phase-14-15.md)
 
 ## Getting Started
 

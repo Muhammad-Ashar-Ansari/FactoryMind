@@ -358,7 +358,8 @@ export default function Factory({
     try {
       view.current = scene(host.current!, choose);
     } catch {
-      fail(true);
+      const frame = requestAnimationFrame(() => fail(true));
+      return () => cancelAnimationFrame(frame);
     }
     return () => {
       view.current?.dispose();

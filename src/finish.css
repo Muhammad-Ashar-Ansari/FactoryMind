@@ -1,0 +1,280 @@
+.shell {
+  --edge: #293a51;
+  --muted: #adc2d8;
+  background:
+    radial-gradient(ellipse at 60% 0%, #102035 0, transparent 62%), #080f1a;
+  color-scheme: dark;
+  scroll-padding-top: 100px;
+}
+.shell aside {
+  background: linear-gradient(160deg, #112036, #0b1422 48%);
+  border-right-color: #233751;
+}
+.shell aside h2 svg {
+  color: var(--teal);
+}
+.shell nav a {
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.shell nav a[aria-current] {
+  background: linear-gradient(105deg, #154443, #102d34);
+  box-shadow: inset 3px 0 #57e1c6;
+}
+.shell header.row {
+  background: #0b1524;
+  border-bottom: 1px solid #24354b;
+}
+.shell .heading {
+  background: #0b1524f7;
+  box-shadow: 0 0 0 5px #0b1524f7;
+  border-radius: 6px;
+}
+.shell .heading h1 {
+  letter-spacing: -0.65px;
+}
+.shell .heading p {
+  color: var(--muted);
+}
+.shell .heading .inhibited,
+.shell .plantLink[data-alert="true"],
+.fleetGrid [data-alert="true"] .fleetNote {
+  color: #ffbc7b;
+}
+.shell article {
+  background: linear-gradient(130deg, #132237, #101c2e);
+  border-color: var(--edge);
+  box-shadow: 0 4px 14px #00000014;
+}
+.shell .cards article {
+  --tone: #5ee1c9;
+  position: relative;
+  background: linear-gradient(115deg, #152338, #101c2d);
+}
+.shell .cards article:nth-child(2) {
+  --tone: #85b9ff;
+}
+.shell .cards article:nth-child(3) {
+  --tone: #ffcb71;
+}
+.shell .cards article:nth-child(4) {
+  --tone: #b6a1ff;
+}
+.shell .cards article .row svg {
+  color: var(--tone);
+  height: 20px;
+  width: 20px;
+}
+.shell .cards .reading {
+  font-weight: 650;
+  letter-spacing: -0.6px;
+}
+.shell .reading small {
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.shell .cards article::after {
+  content: "";
+  position: absolute;
+  inset: auto 16px 0;
+  width: 25%;
+  height: 2px;
+  background: var(--tone);
+  opacity: 0.65;
+}
+.shell .cards article:hover {
+  transform: none;
+}
+.shell :is(button, a, summary, select, input):focus-visible {
+  outline: 2px solid #83f5e1;
+  outline-offset: 2px;
+}
+.shell :is(button, a, summary, select, input) {
+  scroll-margin-top: 135px;
+}
+.shell .primary:not(:disabled) {
+  background: #5ee1c9;
+  color: #042227;
+  box-shadow: 0 2px 10px #46ffda14;
+}
+.shell .primary:hover:not(:disabled) {
+  background: #8bf5dd;
+}
+.shell .fleetGrid article[data-running="true"] {
+  border-color: #27615e;
+}
+.shell .fleetGrid article[data-alert="true"] {
+  border-color: #976139;
+}
+.shell .fleetGrid .openLine {
+  flex: 1;
+  justify-content: center;
+  color: #a3efe5;
+}
+.shell .fleetGrid .group {
+  margin-top: 3px;
+}
+.shell .sequence {
+  display: flex;
+  gap: 3px;
+  margin: 3px 0;
+}
+.sequence span {
+  flex: 1;
+  text-align: center;
+  padding: 5px 0;
+  font-size: 11px;
+  background: #21324b;
+  color: #b5c9df;
+  border-radius: 4px;
+}
+.sequence span[data-current="true"] {
+  color: #91ffe8;
+  background: #174342;
+  box-shadow: inset 0 -2px #55dfc3;
+}
+.shell .fleetGrid meter {
+  border: none;
+  background: transparent;
+}
+.shell .fleetGrid meter::-webkit-meter-bar {
+  background: #25364c;
+  border: none;
+}
+.shell .insights {
+  background: #112537;
+  border-color: #2d4c62;
+}
+.shell .insights summary {
+  color: #9af6e3;
+}
+.shell .jump {
+  color: #c7d7e8;
+  padding: 7px 10px;
+  background: #101c2c;
+  font-size: 13px;
+}
+.jump kbd {
+  border: 1px solid #3f536e;
+  padding: 2px 4px;
+  border-radius: 5px;
+  font: 11px system-ui;
+}
+.shell dialog {
+  margin: auto;
+  padding: 20px;
+  color: #edf5ff;
+  background: #101e31;
+  border: 1px solid #405570;
+  border-radius: 16px;
+  width: min(440px, 92vw);
+  max-height: 80dvh;
+  box-shadow: 0 24px 90px #0009;
+}
+.shell dialog::backdrop {
+  background: #020817b8;
+}
+.shell dialog p {
+  margin: 12px 0 18px;
+  color: #c3d6ea;
+}
+.shell dialog .group {
+  justify-content: flex-end;
+}
+.shell .jumpBox {
+  padding: 0 10px 10px;
+}
+.jumpBox .row {
+  position: sticky;
+  top: 0;
+  background: #101e31;
+  padding: 12px 4px;
+  gap: 10px;
+}
+.shell .jumpBox input {
+  flex: 1;
+  min-width: 0;
+  background: #091421;
+  border: 1px solid #384f68;
+  border-radius: 8px;
+  color: white;
+  padding: 11px;
+  font: inherit;
+}
+.shell .jumpBox a {
+  gap: 14px;
+  font-size: 15px;
+  color: #eef6ff;
+  padding: 9px;
+}
+.shell .jumpBox a[data-selected="true"] {
+  background: #173c43;
+  color: #85f2dc;
+}
+.shell .jumpBox small {
+  display: block;
+  color: #acc4da;
+}
+@media (max-width: 1150px) {
+  .jump span,
+  .jump kbd,
+  .shell header time {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  .shell header .plantLink,
+  .shell header b {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .shell .heading {
+    flex-wrap: wrap;
+  }
+  .shell .heading button,
+  .shell .mobileNav,
+  .shell .linePick {
+    min-height: 38px;
+  }
+  .shell .heading .group {
+    flex-wrap: wrap;
+  }
+  .shell .heading button {
+    flex: auto;
+    justify-content: center;
+  }
+  .shell .heading .group {
+    width: 100%;
+  }
+  .shell .body {
+    padding-inline: 12px;
+  }
+  .shell .heading h1 {
+    font-size: 21px;
+  }
+  .shell header.row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .shell .jump {
+    padding: 7px;
+  }
+  .shell .mobileNav {
+    max-width: 36vw;
+  }
+  .shell .linePick {
+    max-width: 26vw;
+  }
+}
+@media (max-width: 390px) {
+  .shell header button[aria-label="Fullscreen"] {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
