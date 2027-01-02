@@ -6,6 +6,8 @@ FactoryMind is a browser-based simulation of an automated beverage bottling line
 
 All sensor data is simulated. The project does not connect to or control physical equipment.
 
+**[Live demo](https://factory-mind-six.vercel.app/)**
+
 ## Features
 
 - Interactive 2D and 3D bottling line with three independently controlled lines
