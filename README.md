@@ -1,129 +1,86 @@
 # FactoryMind
 
-### AI-Powered Industrial Digital Twin & Predictive Maintenance Platform
+### Industrial digital twin and maintenance simulation for a bottling line
 
-**Simulate. Monitor. Predict. Optimize.**
+FactoryMind is a browser-based simulation of an automated beverage bottling line. You can run three lines, inject quality and equipment faults, watch a virtual PLC, and track OEE and downtime.
 
-FactoryMind is an industrial engineering project exploring the
-integration of manufacturing simulation, industrial automation,
-machine learning and agentic AI.
+All sensor data is simulated. The project does not connect to or control physical equipment.
 
-The project aims to provide an interactive virtual manufacturing
-environment where users can monitor equipment, introduce machinery
-faults and investigate maintenance decisions.
+## Features
 
-> Development status: Phase 15 — Dashboard refinement and system validation
+- Interactive 2D and 3D bottling line with three independently controlled lines
+- Virtual PLC with interlocks, acknowledgement, auto and single-cycle modes
+- Quality inspection for underfilled and uncapped bottles
+- OEE (availability, performance, quality), downtime log and loss analysis
+- Fault simulator with severity levels, MTBF, MTTR and a downtime Pareto
+- Heat and vibration scenarios with a short-horizon limit forecast
+- Shift copilot for questions about the current run
+- Shift reports and CSV export
+- Local telemetry history (FastAPI and SQLite) with an optional MQTT mirror
 
----
+## How the "AI" parts work
 
-## Project Vision
+- **Forecast:** a logistic regression trained on synthetic data. It scores whether an injected heat or vibration rise will reach the simulated limit within five running seconds. Its scores are uncalibrated and say nothing about real machines.
+- **Copilot:** a small Naive Bayes classifier that routes a question to one of eight rule-based reports. It is not a large language model and cannot operate the line.
 
-FactoryMind aims to make industrial monitoring and predictive
-maintenance concepts accessible through an interactive,
-browser-based manufacturing simulation.
+## Limitations
 
-The initial manufacturing environment will represent an automated
-beverage bottling and packaging production line.
+- Faults from the Fault simulator use their own channels. They do not change the temperature and vibration readings used by the forecast.
+- Refreshing the page resets the running shifts.
+- Browsers throttle background tabs, so the simulation slows down when hidden.
+- The backend is for local use only and has no authentication.
 
-## Planned Features
+## Tech stack
 
-- Interactive 3D manufacturing environment
-- Real-time simulated sensor monitoring
-- SCADA-inspired industrial dashboard
-- Machinery fault injection
-- Machine learning-based anomaly detection
-- AI-assisted maintenance investigation
-- Retrieval-Augmented Generation (RAG)
-- Maintenance work order management
-- Energy consumption analytics
-- Production performance monitoring
-- Engineering report generation
-
-## Manufacturing Process
-
-Bottle Feeding → Filling → Capping → Labeling →
-Quality Inspection → Packaging → Storage
-
-## Technology Stack
-
-| Category | Technologies |
-|----------|-------------|
+| Area | Technologies |
+|------|--------------|
 | Frontend | React, TypeScript, Vite |
-| Styling | Tailwind CSS |
-| Visualization | Three.js, React Three Fiber |
-| Data Visualization | Recharts |
-| State Management | Zustand |
-| Backend (Planned) | Python, FastAPI |
-| Machine Learning (Planned) | Scikit-learn |
-| Industrial Communication (Planned) | MQTT |
-| Database (Planned) | SQLite |
+| 3D | Three.js |
+| Backend | Python, FastAPI, SQLite |
+| Messaging | MQTT (paho-mqtt, Mosquitto broker) |
 
-## Implemented milestones
+## Getting started
 
-- 01–04 · Dashboard and interactive 2D and 3D bottling line
-- 05–07 · Quality, OEE, telemetry and simulated health forecasts
-- 08–10 · Fault testing, maintenance copilot and PLC simulation
-- 11 · Three independently controlled lines
-- 12 · Factory loss analysis and recovery scenarios
-- 13 · Shift reports and standalone demo build
-- 14 · Workspace search, guided controls and on-demand 3D
-- 15 · [Regression testing and verification guide](docs/phase-14-15.md)
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 24
-- npm
-- Git
-
-### Installation
-
-After cloning the repository, open the project directory and run:
+Requires Node.js 24 and npm.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open the local URL displayed in your terminal.
+### Local backend (optional)
 
-### Production Build
+Requires Python 3. Run from the project root:
 
 ```bash
-npm run build
+python -m venv .venv
+.venv\Scripts\activate        # Windows
+source .venv/bin/activate     # macOS or Linux
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --port 8000
 ```
+
+Use only the activation line for your system. Open the dashboard at the `localhost` address shown by Vite. MQTT needs a Mosquitto broker on port 1883. Recording works without it.
 
 ## Standalone demo
 
-Run `npm run build:demo` and serve the contents of `dist-demo` on a static host. The demo works under a subdirectory and disables local API calls. No public deployment is configured.
+```bash
+npm run build:demo
+```
 
-Open Factory → Loss analysis & shift report. See [analytics and demo guide](docs/phase-12-13.md).
+The static site is written to `dist-demo`. It needs no backend, so saved history, raw CSV export and MQTT are unavailable.
 
-## Engineering Scope
+## Tests
 
-FactoryMind currently targets a simulated manufacturing environment.
+```bash
+npm test
+python -m unittest discover -s tests
+npm run lint
+```
 
-The project does not control physical industrial equipment.
-Future machine learning results will be evaluated and documented
-with their associated datasets and limitations.
+See the [verification guide](docs/phase-14-15.md) and the [analytics and demo guide](docs/phase-12-13.md).
 
 ## Developer
 
-**Muhammad Ashar Ansari**
-
-Mechatronics Engineering
-Mehran University of Engineering and Technology, Jamshoro
-
-Areas of interest:
-- Industrial Automation
-- Artificial Intelligence
-- Robotics
-- Machine Vision
-- Industrial IoT
-- Digital Twins
-
----
-
-Built as an independent engineering project with a zero-budget
-development approach.
+**Muhammad Ashar Ansari**  
+Mechatronics Engineering, Mehran University of Engineering and Technology, Jamshoro
